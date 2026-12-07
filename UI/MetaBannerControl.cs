@@ -62,7 +62,7 @@ namespace WizardsVaultTLDR.UI {
                 x = spriteBatch.AcclaimAmount(this, x, footer.Y, footer.Height, AcclaimLeft().ToString(), Theme.Font12, Theme.TextTip).Right;
                 Text(spriteBatch, " left to earn", x, footer);
             }
-            spriteBatch.DrawStringOnCtrl(this, "Resets in " + FormatRemaining(VaultApiService.NextResetUtc(_period) - DateTime.UtcNow),
+            spriteBatch.DrawStringOnCtrl(this, "Resets in " + FormatRemaining(ResetClock.NextResetUtc(_period) - DateTime.UtcNow),
                                          Theme.Font12, footer, Theme.TextMuted, false, HorizontalAlignment.Right, VerticalAlignment.Middle);
         }
 

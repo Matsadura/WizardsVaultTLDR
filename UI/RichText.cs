@@ -51,8 +51,6 @@ namespace WizardsVaultTLDR.UI {
 
         private const int IconSize = 16;
 
-        private static readonly Regex Marker = new Regex(@"\u0001(.)([^\u0002]*)\u0002", RegexOptions.Compiled);
-
         public List<Piece>       Pieces { get; } = new List<Piece>();
         public List<LinkHotspot> Links  { get; } = new List<LinkHotspot>();
         public int               Height { get; private set; }
@@ -128,7 +126,7 @@ namespace WizardsVaultTLDR.UI {
                 }
             }
 
-            foreach (Match m in Marker.Matches(marked)) {
+            foreach (Match m in WikitextParser.MarkerRegex.Matches(marked)) {
                 if (m.Index > pos) AddText(marked.Substring(pos, m.Index - pos), font, textColor, null);
                 pos = m.Index + m.Length;
 

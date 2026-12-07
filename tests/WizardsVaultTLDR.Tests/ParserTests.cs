@@ -57,12 +57,6 @@ namespace WizardsVaultTLDR.Tests {
             Assert.Equal(expected, WikitextParser.Clean(wikitext));
         }
 
-        [Fact]
-        public void Strips_markers_for_plain_text() {
-            Assert.Equal("north of Gladiator Pits Waypoint",
-                         WikitextParser.StripMarkers(WikitextParser.Clean("north of {{waypoint|Gladiator Pits Waypoint}}", keepPlaceLinks: true)));
-        }
-
         [Theory]
         [InlineData(1354, "[&BEoFAAA=]")] // Combat Training Waypoint
         [InlineData(3448, "[&BHgNAAA=]")] // Danika's Respite

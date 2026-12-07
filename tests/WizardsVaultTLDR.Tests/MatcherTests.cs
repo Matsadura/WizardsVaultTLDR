@@ -22,14 +22,14 @@ namespace WizardsVaultTLDR.Tests {
         [InlineData("Complete 10 Events", VaultPeriod.Weekly, "Complete 10 Events")]
         [InlineData("Complete 3 Fractals in the Fractals of the Mists", VaultPeriod.Weekly, "Complete 1 Fractal in the Fractal of the Mists")]
         public void Matches_exact_and_loose_titles(string title, VaultPeriod period, string expected) {
-            var match = TitleMatcher.Find(Entries, title, period);
+            var match = new TitleMatcher(Entries).Find(title, period);
             Assert.Equal(expected, match?.Entry.Title);
             Assert.False(match.IsSimilar);
         }
 
         [Fact]
         public void Borrows_tips_from_a_narrower_objective() {
-            var match = TitleMatcher.Find(Entries, "Complete a Meta-Event or Events in Heart of Maguuma or Events in Ascalon", VaultPeriod.Weekly);
+            var match = new TitleMatcher(Entries).Find("Complete a Meta-Event or Events in Heart of Maguuma or Events in Ascalon", VaultPeriod.Weekly);
             Assert.Equal("Complete 1 Event in the Heart of Maguuma", match?.Entry.Title);
             Assert.True(match.IsSimilar);
         }
@@ -39,7 +39,7 @@ namespace WizardsVaultTLDR.Tests {
         [InlineData("Defeat the Tequatl World Boss")]            // likewise for another boss
         [InlineData("Defeat 10 Enemies in the Crystal Desert")]  // same region, different activity
         public void Rejects_partial_overlaps(string title) {
-            Assert.Null(TitleMatcher.Find(Entries, title, VaultPeriod.Weekly));
+            Assert.Null(new TitleMatcher(Entries).Find(title, VaultPeriod.Weekly));
         }
     }
 }

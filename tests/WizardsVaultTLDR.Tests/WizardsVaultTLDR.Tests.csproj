@@ -28,6 +28,7 @@
     <Compile Include="..\..\Services\WikitextParser.cs" Link="Source\WikitextParser.cs" />
     <Compile Include="..\..\Services\TitleMatcher.cs" Link="Source\TitleMatcher.cs" />
     <Compile Include="..\..\Services\TokenAccess.cs" Link="Source\TokenAccess.cs" />
+    <Compile Include="..\..\Services\ResetClock.cs" Link="Source\ResetClock.cs" />
   </ItemGroup>
 
   <ItemGroup>

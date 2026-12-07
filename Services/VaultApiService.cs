@@ -40,11 +40,14 @@ namespace WizardsVaultTLDR.Services {
         private readonly string        _statePath;
         private readonly SemaphoreSlim _refreshLock = new SemaphoreSlim(1, 1);
         private readonly Dictionary<VaultPeriod, VaultSnapshot> _snapshots;
-        private Dictionary<VaultPeriod, PeriodMarker> _markers;
+        private readonly StaleDetector _stale;
 
         // Objective titles in the player's language, keyed by id (the account endpoints are fetched in English).
         private Dictionary<int, string> _localTitles = new Dictionary<int, string>();
         private string                  _localTitlesLang;
+        private DateTime                _localTitlesFetchedUtc;
+        // A new objective can be missing from the translated list for a while; don't re-download it on every refresh.
+        private static readonly TimeSpan LocalTitlesRetry = TimeSpan.FromHours(1);
 
         /// <summary>Raised (possibly off the UI thread) after every refresh.</summary>
         public event EventHandler SnapshotsUpdated;
@@ -70,7 +73,7 @@ namespace WizardsVaultTLDR.Services {
 
             _snapshots = Enum.GetValues(typeof(VaultPeriod)).Cast<VaultPeriod>()
                              .ToDictionary(p => p, p => new VaultSnapshot { Period = p });
-            _markers   = ReadMarkers();
+            _stale     = new StaleDetector(ReadMarkers());
 
             _apiManager.SubtokenUpdated += OnSubtokenUpdated;
         }
@@ -102,7 +105,15 @@ namespace WizardsVaultTLDR.Services {
                 var periods = _snapshots.Keys.ToList();
                 var walletTask = FetchAcclaimBalanceAsync(token);
                 var results    = await Task.WhenAll(periods.Select(p => FetchAsync(p, token))).ConfigureAwait(false);
-                AcclaimBalance = await walletTask.ConfigureAwait(false) ?? AcclaimBalance;
+
+                // Classified here, one period at a time: the fetches above finish on different threads.
+                foreach (var r in results.Where(r => r.State == VaultLoadState.Ready)) r.State = _stale.Classify(r.Period, r.Data);
+
+                // Without the wallet permission there is no balance to show; after a failed request keep the last one.
+                bool hasWallet = _apiManager.HasPermission(TokenPermission.Wallet);
+                int? balance   = await walletTask.ConfigureAwait(false);
+                AcclaimBalance = !hasWallet ? null : balance ?? AcclaimBalance;
+
                 await ApplyLocalTitlesAsync(results).ConfigureAwait(false);
 
                 var claimable = new List<string>();
@@ -117,7 +128,8 @@ namespace WizardsVaultTLDR.Services {
                     _snapshots[periods[i]] = results[i];
                 }
 
-                LastRefresh = DateTime.Now;
+                // Only claim an update when the API actually answered.
+                if (results.Any(r => r.State != VaultLoadState.Error)) LastRefresh = DateTime.Now;
                 WriteMarkers();
 
                 if (claimable.Count > 0) BecameClaimable?.Invoke(this, claimable);
@@ -152,7 +164,10 @@ namespace WizardsVaultTLDR.Services {
             var objectives = snapshots.Where(s => s.Data != null).SelectMany(s => s.Data.Objectives).ToList();
             string lang = LanguageCode();
 
-            if (lang != "en" && (_localTitlesLang != lang || objectives.Any(o => !_localTitles.ContainsKey(o.Id)))) {
+            bool missing = objectives.Any(o => !_localTitles.ContainsKey(o.Id))
+                        && DateTime.UtcNow - _localTitlesFetchedUtc >= LocalTitlesRetry;
+            if (lang != "en" && (_localTitlesLang != lang || missing)) {
+                _localTitlesFetchedUtc = DateTime.UtcNow;
                 try {
                     string body = await _http.GetStringAsync(ObjectivesUrl + lang).ConfigureAwait(false);
                     _localTitles = JArray.Parse(body)
@@ -221,7 +236,7 @@ namespace WizardsVaultTLDR.Services {
         }
 
         private async Task<VaultSnapshot> FetchAsync(VaultPeriod period, string token) {
-            var snapshot = new VaultSnapshot { Period = period, UpdatedAt = DateTime.Now };
+            var snapshot = new VaultSnapshot { Period = period };
 
             try {
                 using (var request = new HttpRequestMessage(HttpMethod.Get, BaseUrl + period.ToString().ToLowerInvariant() + "?lang=en")) {
@@ -245,7 +260,7 @@ namespace WizardsVaultTLDR.Services {
                         }
 
                         snapshot.Data  = JsonConvert.DeserializeObject<VaultResponse>(body) ?? new VaultResponse();
-                        snapshot.State = Classify(period, snapshot.Data);
+                        snapshot.State = VaultLoadState.Ready; // checked for stale data by RefreshAsync
                         return snapshot;
                     }
                 }
@@ -258,54 +273,11 @@ namespace WizardsVaultTLDR.Services {
             }
         }
 
-        /// <summary>
-        /// After a reset the API keeps returning the previous objectives until the player loads a map.
-        /// We remember which objective set we saw in which reset period; seeing the same set again
-        /// in a later period means the data is stale.
-        /// </summary>
-        private VaultLoadState Classify(VaultPeriod period, VaultResponse data) {
-            if (data.Objectives == null || data.Objectives.Count == 0) {
-                return period == VaultPeriod.Special ? VaultLoadState.Ready : VaultLoadState.Stale;
-            }
-            if (period == VaultPeriod.Special) return VaultLoadState.Ready;
-
-            string   signature   = string.Join(",", data.Objectives.Select(o => o.Id).OrderBy(id => id));
-            DateTime periodStart = CurrentPeriodStartUtc(period);
-
-            if (_markers.TryGetValue(period, out var marker)) {
-                if (marker.PeriodStartUtc < periodStart && marker.Signature == signature) return VaultLoadState.Stale;
-                if (marker.PeriodStartUtc == periodStart && marker.Signature == signature) return VaultLoadState.Ready;
-            }
-
-            _markers[period] = new PeriodMarker { PeriodStartUtc = periodStart, Signature = signature };
-            return VaultLoadState.Ready;
-        }
-
-        /// <summary>Daily resets at 00:00 UTC, weekly on Monday 07:30 UTC.</summary>
-        public static DateTime CurrentPeriodStartUtc(VaultPeriod period, DateTime? nowUtc = null) {
-            var now = nowUtc ?? DateTime.UtcNow;
-            if (period == VaultPeriod.Daily) return now.Date;
-
-            int sinceMonday = ((int)now.DayOfWeek + 6) % 7;
-            var start = now.Date.AddDays(-sinceMonday).AddHours(7).AddMinutes(30);
-            return now < start ? start.AddDays(-7) : start;
-        }
-
-        public static DateTime NextResetUtc(VaultPeriod period) {
-            var start = CurrentPeriodStartUtc(period);
-            return period == VaultPeriod.Daily ? start.AddDays(1) : start.AddDays(7);
-        }
-
         private static string ErrorText(string body) {
             try { return JObject.Parse(body)["text"]?.ToString(); } catch { return null; }
         }
 
         // ------------------------------------------------------------------ persisted reset markers
-
-        private class PeriodMarker {
-            public DateTime PeriodStartUtc { get; set; }
-            public string   Signature      { get; set; }
-        }
 
         private Dictionary<VaultPeriod, PeriodMarker> ReadMarkers() {
             try {
@@ -322,7 +294,7 @@ namespace WizardsVaultTLDR.Services {
 
         private void WriteMarkers() {
             try {
-                File.WriteAllText(_statePath, JsonConvert.SerializeObject(_markers, Formatting.Indented));
+                File.WriteAllText(_statePath, JsonConvert.SerializeObject(_stale.Markers, Formatting.Indented));
             } catch (Exception ex) {
                 Contingencies.CheckFile(ex, _statePath, "save the Wizard's Vault TLDR state file");
                 Logger.Warn(ex, "Failed to save vault state.");
@@ -332,7 +304,7 @@ namespace WizardsVaultTLDR.Services {
         public void Dispose() {
             _apiManager.SubtokenUpdated -= OnSubtokenUpdated;
             _http.Dispose();
-            _refreshLock.Dispose();
+            // _refreshLock is not disposed: a refresh still running would throw when it releases it.
         }
     }
 }

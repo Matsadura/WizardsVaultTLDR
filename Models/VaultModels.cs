@@ -30,7 +30,6 @@ namespace WizardsVaultTLDR.Models {
     public class VaultResponse {
         [JsonProperty("meta_progress_current")]  public int  MetaProgressCurrent  { get; set; }
         [JsonProperty("meta_progress_complete")] public int  MetaProgressComplete { get; set; }
-        [JsonProperty("meta_reward_item_id")]    public int  MetaRewardItemId     { get; set; }
         [JsonProperty("meta_reward_astral")]     public int  MetaRewardAstral     { get; set; }
         [JsonProperty("meta_reward_claimed")]    public bool MetaRewardClaimed    { get; set; }
         [JsonProperty("objectives")]             public List<VaultObjective> Objectives { get; set; } = new List<VaultObjective>();
@@ -54,7 +53,6 @@ namespace WizardsVaultTLDR.Models {
         public VaultLoadState State     { get; set; } = VaultLoadState.Loading;
         public VaultResponse  Data      { get; set; }
         public string         Message   { get; set; }
-        public DateTime       UpdatedAt { get; set; }
 
         public bool HasMeta => Period != VaultPeriod.Special && Data != null && Data.MetaProgressComplete > 0;
     }

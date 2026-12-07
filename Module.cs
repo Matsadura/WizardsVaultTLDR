@@ -169,8 +169,8 @@ namespace WizardsVaultTLDR {
         }
 
         private static DateTime NextResetUtc() {
-            var daily  = VaultApiService.NextResetUtc(VaultPeriod.Daily);
-            var weekly = VaultApiService.NextResetUtc(VaultPeriod.Weekly);
+            var daily  = ResetClock.NextResetUtc(VaultPeriod.Daily);
+            var weekly = ResetClock.NextResetUtc(VaultPeriod.Weekly);
             return daily < weekly ? daily : weekly;
         }
 

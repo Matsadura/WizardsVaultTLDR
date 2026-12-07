@@ -28,10 +28,6 @@ namespace WizardsVaultTLDR.Services {
 
         public static readonly Regex ChatLinkRegex = new Regex(@"\[&[A-Za-z0-9+/=]+\]", RegexOptions.Compiled);
 
-        private static readonly Regex PlaceTemplateRegex = new Regex(
-            @"\{\{\s*(?:waypoint|point of interest|poi)\s*\|\s*([^|}]+?)\s*(?:\|[^}]*)?\}\}",
-            RegexOptions.Compiled | RegexOptions.IgnoreCase);
-
         private static readonly Regex RowspanRegex   = new Regex(@"rowspan\s*=\s*""?(\d+)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex InnerTemplate  = new Regex(@"\{\{([^{}]*)\}\}", RegexOptions.Compiled);
         private static readonly Regex PipedLink      = new Regex(@"\[\[([^\[\]|]*)\|([^\[\]]*)\]\]", RegexOptions.Compiled);
@@ -137,13 +133,14 @@ namespace WizardsVaultTLDR.Services {
                 Text     = Clean(rawNotes, keepPlaceLinks: true)
             };
 
-            foreach (string raw in new[] { rawLocation, rawNotes }) {
-                foreach (Match m in PlaceTemplateRegex.Matches(raw)) {
-                    string name = WebUtility.HtmlDecode(m.Groups[1].Value).Trim();
-                    if (name.Length > 0 && !tip.PlaceNames.Contains(name)) tip.PlaceNames.Add(name);
-                }
-                foreach (Match m in ChatLinkRegex.Matches(raw)) {
-                    if (!tip.RawChatLinks.Contains(m.Value)) tip.RawChatLinks.Add(m.Value);
+            // Places and chat links are read back from the markers Clean left in the text, so the
+            // template rules live in one place (TemplateToText).
+            foreach (string cleaned in new[] { tip.Location, tip.Text }) {
+                foreach (Match m in MarkerRegex.Matches(cleaned)) {
+                    char   kind    = m.Groups[1].Value[0];
+                    string payload = m.Groups[2].Value;
+                    var    list    = kind == KindChatLink ? tip.RawChatLinks : tip.PlaceNames;
+                    if (payload.Length > 0 && !list.Contains(payload)) list.Add(payload);
                 }
             }
 
@@ -196,13 +193,9 @@ namespace WizardsVaultTLDR.Services {
         public const char MarkStart = '\u0001', MarkEnd = '\u0002';
         public const char KindWaypoint = 'W', KindPoi = 'P', KindChatLink = 'C';
 
-        private static readonly Regex MarkerRegex = new Regex(@"\u0001(.)([^\u0002]*)\u0002", RegexOptions.Compiled);
+        public static readonly Regex MarkerRegex = new Regex(@"\u0001(.)([^\u0002]*)\u0002", RegexOptions.Compiled);
 
         public static string Mark(char kind, string payload) => MarkStart + kind.ToString() + payload + MarkEnd;
-
-        /// <summary>Replaces inline link markers with their plain display text.</summary>
-        public static string StripMarkers(string s) =>
-            string.IsNullOrEmpty(s) ? s ?? "" : MarkerRegex.Replace(s, m => DisplayName(m.Groups[1].Value[0], m.Groups[2].Value));
 
         /// <summary>What a marker shows: the place name, "Waypoint" for numeric ids, or the chat link itself.</summary>
         public static string DisplayName(char kind, string payload) =>
@@ -322,8 +315,7 @@ namespace WizardsVaultTLDR.Services {
         public static string ChatLinkFromPoiId(int id) {
             var bytes = new byte[5];
             bytes[0] = 0x04;
-            BitConverter.GetBytes(id).CopyTo(bytes, 1);
-            if (!BitConverter.IsLittleEndian) Array.Reverse(bytes, 1, 4);
+            BitConverter.GetBytes(id).CopyTo(bytes, 1); // little-endian on every machine Blish HUD runs on
             return "[&" + Convert.ToBase64String(bytes) + "]";
         }
     }

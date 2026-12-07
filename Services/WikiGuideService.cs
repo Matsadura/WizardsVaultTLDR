@@ -33,7 +33,8 @@ namespace WizardsVaultTLDR.Services {
         private readonly HttpClient    _http;
         private readonly SemaphoreSlim _loadLock = new SemaphoreSlim(1, 1);
 
-        private WikiGuideCache _cache = new WikiGuideCache();
+        private WikiGuideCache _cache   = new WikiGuideCache();
+        private TitleMatcher   _matcher = new TitleMatcher(null);
 
         public event EventHandler GuideUpdated;
 
@@ -54,7 +55,7 @@ namespace WizardsVaultTLDR.Services {
             IsLoading = true;
             try {
                 if (!forceRefresh && TryReadCache(out var cached)) {
-                    _cache = cached;
+                    SetCache(cached);
                     if (DateTime.UtcNow - cached.FetchedUtc < CacheTtl) {
                         LastError = null;
                         return;
@@ -63,7 +64,7 @@ namespace WizardsVaultTLDR.Services {
 
                 try {
                     var fresh = await DownloadAsync().ConfigureAwait(false);
-                    _cache    = fresh;
+                    SetCache(fresh);
                     LastError = null;
                     WriteCache(fresh);
                     Logger.Info($"Loaded {fresh.Entries.Count} Wizard's Vault guide entries from the wiki.");
@@ -81,8 +82,12 @@ namespace WizardsVaultTLDR.Services {
         }
 
         /// <summary>Finds the guide entry for an API objective title.</summary>
-        public GuideMatch Find(string apiTitle, VaultPeriod period) =>
-            TitleMatcher.Find(_cache.Entries.Values.ToList(), apiTitle, period);
+        public GuideMatch Find(string apiTitle, VaultPeriod period) => _matcher.Find(apiTitle, period);
+
+        private void SetCache(WikiGuideCache cache) {
+            _matcher = new TitleMatcher(cache.Entries.Values);
+            _cache   = cache;
+        }
 
         // ------------------------------------------------------------------ download
 
@@ -191,8 +196,8 @@ namespace WizardsVaultTLDR.Services {
             try {
                 string tmp = _cachePath + ".tmp";
                 File.WriteAllText(tmp, JsonConvert.SerializeObject(cache, Formatting.Indented));
-                if (File.Exists(_cachePath)) File.Delete(_cachePath);
-                File.Move(tmp, _cachePath);
+                if (File.Exists(_cachePath)) File.Replace(tmp, _cachePath, null); // one step: never leaves no cache
+                else File.Move(tmp, _cachePath);
             } catch (Exception ex) {
                 Contingencies.CheckFile(ex, _cachePath, "save the Wizard's Vault tips cache");
                 Logger.Warn(ex, "Failed to write wiki guide cache.");
@@ -203,7 +208,7 @@ namespace WizardsVaultTLDR.Services {
 
         public void Dispose() {
             _http.Dispose();
-            _loadLock.Dispose();
+            // _loadLock is not disposed: a download still running would throw when it releases it.
         }
     }
 }
