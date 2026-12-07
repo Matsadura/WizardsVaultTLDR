@@ -1,0 +1,249 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
+using Blish_HUD;
+using Blish_HUD.Modules.Managers;
+using Gw2Sharp.WebApi.V2.Models;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using WizardsVaultGuide.Models;
+using File = System.IO.File;
+
+namespace WizardsVaultGuide.Services {
+
+    /// <summary>
+    /// Reads /v2/account/wizardsvault/{daily,weekly,special} with the module's API subtoken.
+    ///
+    /// Gw2Sharp 1.7.4 — the version every Blish HUD release up to 1.3.0 ships — has no Wizard's Vault
+    /// endpoints, so the requests are made directly, authenticated with the subtoken Blish HUD issues
+    /// through <see cref="Gw2ApiManager"/>.
+    /// </summary>
+    public class VaultApiService : IDisposable {
+
+        private static readonly Logger Logger = Logger.GetLogger<VaultApiService>();
+
+        private const string BaseUrl   = "https://api.guildwars2.com/v2/account/wizardsvault/";
+        private const string StateFile = "vault_state.json";
+
+        public static readonly TokenPermission[] RequiredPermissions = { TokenPermission.Account, TokenPermission.Progression };
+
+        private readonly Gw2ApiManager _apiManager;
+        private readonly HttpClient    _http;
+        private readonly string        _statePath;
+        private readonly SemaphoreSlim _refreshLock = new SemaphoreSlim(1, 1);
+        private readonly Dictionary<VaultPeriod, VaultSnapshot> _snapshots;
+        private Dictionary<VaultPeriod, PeriodMarker> _markers;
+
+        /// <summary>Raised (possibly off the UI thread) after every refresh.</summary>
+        public event EventHandler SnapshotsUpdated;
+
+        public DateTime? LastRefresh  { get; private set; }
+        public bool      IsRefreshing { get; private set; }
+
+        public VaultApiService(Gw2ApiManager apiManager, string stateDirectory, string moduleVersion) {
+            _apiManager = apiManager;
+            _statePath  = Path.Combine(stateDirectory, StateFile);
+            _http       = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+            _http.DefaultRequestHeaders.UserAgent.ParseAdd($"WizardsVaultGuide/{moduleVersion} (Blish HUD module)");
+
+            _snapshots = Enum.GetValues(typeof(VaultPeriod)).Cast<VaultPeriod>()
+                             .ToDictionary(p => p, p => new VaultSnapshot { Period = p });
+            _markers   = ReadMarkers();
+
+            _apiManager.SubtokenUpdated += OnSubtokenUpdated;
+        }
+
+        public bool HasPermissions => _apiManager.HasPermissions(RequiredPermissions);
+
+        public VaultSnapshot GetSnapshot(VaultPeriod period) => _snapshots[period];
+
+        private void OnSubtokenUpdated(object sender, ValueEventArgs<IEnumerable<TokenPermission>> e) {
+            _ = RefreshAsync();
+        }
+
+        /// <summary>Fetches all three tabs. Concurrent calls are collapsed into the one already running.</summary>
+        public async Task RefreshAsync() {
+            if (!await _refreshLock.WaitAsync(0).ConfigureAwait(false)) return;
+            IsRefreshing = true;
+            SnapshotsUpdated?.Invoke(this, EventArgs.Empty);
+
+            try {
+                string token = HasPermissions ? ReadSubtoken() : null;
+                if (string.IsNullOrEmpty(token)) {
+                    foreach (var s in _snapshots.Values) {
+                        s.State   = VaultLoadState.MissingPermissions;
+                        s.Message = null;
+                    }
+                    return;
+                }
+
+                var periods = _snapshots.Keys.ToList();
+                var results = await Task.WhenAll(periods.Select(p => FetchAsync(p, token))).ConfigureAwait(false);
+                for (int i = 0; i < periods.Count; i++) {
+                    // Don't let a transient network error wipe objectives we already have.
+                    var previous = _snapshots[periods[i]];
+                    if (results[i].State == VaultLoadState.Error && previous.State == VaultLoadState.Ready) {
+                        previous.Message = results[i].Message;
+                        continue;
+                    }
+                    _snapshots[periods[i]] = results[i];
+                }
+
+                LastRefresh = DateTime.Now;
+                WriteMarkers();
+            } catch (Exception ex) {
+                Logger.Warn(ex, "Wizard's Vault refresh failed.");
+            } finally {
+                IsRefreshing = false;
+                _refreshLock.Release();
+                SnapshotsUpdated?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        /// <summary>
+        /// The module's subtoken lives on the Gw2Sharp connection behind <see cref="Gw2ApiManager.Gw2ApiClient"/>,
+        /// which neither Gw2Sharp 1.7.4 nor Blish HUD exposes publicly. Both are pinned by Blish HUD, so we read it
+        /// via reflection: first Gw2Sharp's client, then Blish HUD's managed connection.
+        /// </summary>
+        private string ReadSubtoken() {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            try {
+                object client = _apiManager.Gw2ApiClient?.V2;
+                for (var type = client?.GetType(); type != null; type = type.BaseType) {
+                    if (type.GetProperty("Connection", flags)?.GetValue(client) is Gw2Sharp.IConnection connection) {
+                        return connection.AccessToken;
+                    }
+                }
+
+                var managed = typeof(Gw2ApiManager).GetField("_connection", flags)?.GetValue(_apiManager);
+                if (managed?.GetType().GetProperty("Connection", flags)?.GetValue(managed) is Gw2Sharp.IConnection blishConnection) {
+                    return blishConnection.AccessToken;
+                }
+            } catch (Exception ex) {
+                Logger.Warn(ex, "Could not read the module's API subtoken.");
+            }
+
+            Logger.Warn("Could not locate the module's API subtoken; this Blish HUD version may be unsupported.");
+            return null;
+        }
+
+        private async Task<VaultSnapshot> FetchAsync(VaultPeriod period, string token) {
+            var snapshot = new VaultSnapshot { Period = period, UpdatedAt = DateTime.Now };
+
+            try {
+                using (var request = new HttpRequestMessage(HttpMethod.Get, BaseUrl + period.ToString().ToLowerInvariant())) {
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+                    using (var response = await _http.SendAsync(request).ConfigureAwait(false)) {
+                        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+                        if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden) {
+                            snapshot.State   = VaultLoadState.MissingPermissions;
+                            snapshot.Message = ErrorText(body);
+                            return snapshot;
+                        }
+
+                        if (!response.IsSuccessStatusCode) {
+                            // The API answers with an error until the account has been loaded since the last reset.
+                            snapshot.State   = response.StatusCode == HttpStatusCode.NotFound
+                                             ? VaultLoadState.Stale : VaultLoadState.Error;
+                            snapshot.Message = ErrorText(body) ?? $"The GW2 API answered {(int)response.StatusCode}.";
+                            return snapshot;
+                        }
+
+                        snapshot.Data  = JsonConvert.DeserializeObject<VaultResponse>(body) ?? new VaultResponse();
+                        snapshot.State = Classify(period, snapshot.Data);
+                        return snapshot;
+                    }
+                }
+            } catch (Exception ex) {
+                Logger.Debug(ex, $"Failed to fetch Wizard's Vault {period}.");
+                snapshot.State   = VaultLoadState.Error;
+                snapshot.Message = ex is TaskCanceledException ? "The GW2 API timed out." : ex.Message;
+                return snapshot;
+            }
+        }
+
+        /// <summary>
+        /// After a reset the API keeps returning the previous objectives until the player loads a map.
+        /// We remember which objective set we saw in which reset period; seeing the same set again
+        /// in a later period means the data is stale.
+        /// </summary>
+        private VaultLoadState Classify(VaultPeriod period, VaultResponse data) {
+            if (data.Objectives == null || data.Objectives.Count == 0) {
+                return period == VaultPeriod.Special ? VaultLoadState.Ready : VaultLoadState.Stale;
+            }
+            if (period == VaultPeriod.Special) return VaultLoadState.Ready;
+
+            string   signature   = string.Join(",", data.Objectives.Select(o => o.Id).OrderBy(id => id));
+            DateTime periodStart = CurrentPeriodStartUtc(period);
+
+            if (_markers.TryGetValue(period, out var marker)) {
+                if (marker.PeriodStartUtc < periodStart && marker.Signature == signature) return VaultLoadState.Stale;
+                if (marker.PeriodStartUtc == periodStart && marker.Signature == signature) return VaultLoadState.Ready;
+            }
+
+            _markers[period] = new PeriodMarker { PeriodStartUtc = periodStart, Signature = signature };
+            return VaultLoadState.Ready;
+        }
+
+        /// <summary>Daily resets at 00:00 UTC, weekly on Monday 07:30 UTC.</summary>
+        public static DateTime CurrentPeriodStartUtc(VaultPeriod period, DateTime? nowUtc = null) {
+            var now = nowUtc ?? DateTime.UtcNow;
+            if (period == VaultPeriod.Daily) return now.Date;
+
+            int sinceMonday = ((int)now.DayOfWeek + 6) % 7;
+            var start = now.Date.AddDays(-sinceMonday).AddHours(7).AddMinutes(30);
+            return now < start ? start.AddDays(-7) : start;
+        }
+
+        public static DateTime NextResetUtc(VaultPeriod period) {
+            var start = CurrentPeriodStartUtc(period);
+            return period == VaultPeriod.Daily ? start.AddDays(1) : start.AddDays(7);
+        }
+
+        private static string ErrorText(string body) {
+            try { return JObject.Parse(body)["text"]?.ToString(); } catch { return null; }
+        }
+
+        // ------------------------------------------------------------------ persisted reset markers
+
+        private class PeriodMarker {
+            public DateTime PeriodStartUtc { get; set; }
+            public string   Signature      { get; set; }
+        }
+
+        private Dictionary<VaultPeriod, PeriodMarker> ReadMarkers() {
+            try {
+                if (File.Exists(_statePath)) {
+                    return JsonConvert.DeserializeObject<Dictionary<VaultPeriod, PeriodMarker>>(File.ReadAllText(_statePath))
+                        ?? new Dictionary<VaultPeriod, PeriodMarker>();
+                }
+            } catch (Exception ex) {
+                Logger.Warn(ex, "Ignoring unreadable vault state file.");
+            }
+            return new Dictionary<VaultPeriod, PeriodMarker>();
+        }
+
+        private void WriteMarkers() {
+            try {
+                File.WriteAllText(_statePath, JsonConvert.SerializeObject(_markers, Formatting.Indented));
+            } catch (Exception ex) {
+                Logger.Warn(ex, "Failed to save vault state.");
+            }
+        }
+
+        public void Dispose() {
+            _apiManager.SubtokenUpdated -= OnSubtokenUpdated;
+            _http.Dispose();
+            _refreshLock.Dispose();
+        }
+    }
+}

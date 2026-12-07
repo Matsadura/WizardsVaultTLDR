@@ -1,0 +1,24 @@
+{
+  "manifest_version": 1,
+  "name": "Wizard's Vault Guide",
+  "namespace": "WizardsVaultGuide",
+  "package": "WizardsVaultGuide.dll",
+  "version": "1.0.0",
+  "description": "Shows your Wizard's Vault daily, weekly and special objectives with live progress, plus fast-completion tips and copyable waypoint links from the Guild Wars 2 Wiki.",
+  "url": "https://wiki.guildwars2.com/wiki/Wizard%27s_Vault/Easy_objectives",
+  "dependencies": {
+    "bh.blishhud": ">=1.2.0"
+  },
+  "api_permissions": {
+    "account": {
+      "optional": false,
+      "details": "Required to read your Wizard's Vault objectives."
+    },
+    "progression": {
+      "optional": false,
+      "details": "Required to read Wizard's Vault progress and claim state."
+    }
+  },
+  "directories": [ "wizardsvaultguide" ],
+  "enable_without_gw2": false
+}
