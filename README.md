@@ -7,7 +7,7 @@ Shows your Guild Wars 2 Wizard's Vault objectives (Daily, Weekly, Special) with 
 - Corner icon toggles a resizable window with Daily / Weekly / Special tabs, a **Hide Claimed** toggle, **Refresh** and **Reload Wiki**. The icon's right-click menu has the same two actions.
 - A meta banner on the Daily and Weekly tabs shows meta-chest progress, a status badge (Ready to Claim / Claimed) and the time until reset.
 - Objective cards show three states: in progress, completed (gold border with a "Claim in Vault" badge) and claimed (dimmed with a checkmark). Ready-to-claim objectives sort to the top.
-- Wiki tips appear under each objective. Objectives with more than three tips collapse; click the card to expand it. Waypoint pills copy their chat link to the clipboard.
+- Wiki tips appear under each objective in a table modelled on the wiki's: location on the left, notes on the right. Waypoints and points of interest show inline with a map marker and their `[&…]` code; click one to copy it. Objectives with more than three tips collapse behind a "Show N more tips" link.
 - Progress refreshes every 5 minutes and 4 seconds after each map change, because a map load is what makes the API return objectives for the new reset.
 
 ## Build
@@ -27,7 +27,7 @@ The output is `bin/Release/net48/WizardsVaultGuide.bhm`. The `BlishHUD` NuGet pa
 | `Services/WikitextParser.cs` | Parses the page's wikitables (`rowspan`-grouped tips, multi-line notes) and turns the markup into plain text. |
 | `Services/WikiGuideService.cs` | Downloads the page through the MediaWiki API, resolves waypoints to chat links and caches the result for 24 hours in the module's `wizardsvaultguide` directory. |
 | `Services/VaultApiService.cs` | Calls `/v2/account/wizardsvault/{daily,weekly,special}` and detects stale data left over from before a reset. |
-| `UI/*` | The window, objective cards, meta banner, waypoint pills and empty states. |
+| `UI/*` | The window, objective cards (with inline rich-text links), meta banner and empty states. |
 
 ### Choices that differ from the original spec
 

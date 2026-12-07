@@ -31,6 +31,8 @@ namespace WizardsVaultGuide.UI {
         public static readonly Color ProgressBlue = new Color(84, 160, 226);
         public static readonly Color Acclaim      = new Color(96, 132, 232);
         public static readonly Color Link         = new Color(120, 200, 230);
+        public static readonly Color LinkCode     = new Color(120, 200, 230) * 0.60f;
+        public static readonly Color RowStripe    = new Color(255, 255, 255) * 0.035f;
 
         // Tracks
         public static readonly Color TrackPve = new Color(32, 160, 150);
@@ -107,6 +109,24 @@ namespace WizardsVaultGuide.UI {
             for (int i = 0; i < points.GetLength(0); i++) {
                 sb.Fill(ctrl, new Rectangle(x + points[i, 0], y + points[i, 1], 2, 2), color);
             }
+        }
+
+        /// <summary>10x10 pixel diamond, like the in-game waypoint marker.</summary>
+        public static void WaypointIcon(this SpriteBatch sb, Control ctrl, int x, int y, bool hot) {
+            Color outer = hot ? new Color(140, 200, 255) : new Color(70, 140, 220);
+            Color inner = hot ? Color.White : new Color(200, 230, 255);
+            for (int r = 0; r < 10; r++) {
+                int half = r < 5 ? r + 1 : 10 - r;              // 1..5..1
+                sb.Fill(ctrl, new Rectangle(x + 5 - half, y + r, half * 2, 1), outer);
+                int innerHalf = half - 3;
+                if (innerHalf > 0) sb.Fill(ctrl, new Rectangle(x + 5 - innerHalf, y + r, innerHalf * 2, 1), inner);
+            }
+        }
+
+        /// <summary>10x10 square marker for points of interest.</summary>
+        public static void PoiIcon(this SpriteBatch sb, Control ctrl, int x, int y, bool hot) {
+            sb.Fill(ctrl, new Rectangle(x + 1, y + 1, 8, 8), hot ? new Color(255, 190, 110) : new Color(214, 140, 60));
+            sb.Fill(ctrl, new Rectangle(x + 3, y + 3, 4, 4), new Color(60, 36, 16));
         }
 
         public static int PillWidth(BitmapFont font, string text, int padding = 8) =>

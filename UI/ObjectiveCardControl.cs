@@ -11,19 +11,22 @@ using WizardsVaultGuide.Models;
 namespace WizardsVaultGuide.UI {
 
     /// <summary>
-    /// One Wizard's Vault objective: header (title, track, progress, acclaim), the wiki tips,
-    /// and copyable waypoint pills. Height follows the content for the current width.
+    /// One Wizard's Vault objective: a header (title, track, progress, acclaim) above the wiki tips, laid out
+    /// like the wiki's table — location on the left, notes on the right, waypoints and points of interest
+    /// inline as click-to-copy links. Everything is drawn by this control and clicks are hit-tested here, so
+    /// clicking a link only copies it; only the "Show more tips" row expands or collapses the card.
     /// </summary>
-    internal class ObjectiveCardControl : Container {
+    internal class ObjectiveCardControl : Control {
 
         private enum CardState { InProgress, Completed, Claimed }
 
-        private const int Pad          = 12;
-        private const int RightMinW    = 96;
-        private const int BarHeight    = 4;
-        private const int BadgeHeight  = 18;
-        private const int LineGap      = 3;
-        private const int ParagraphGap = 7;
+        private const int Pad           = 12;
+        private const int RightMinW     = 96;
+        private const int BarHeight     = 4;
+        private const int BadgeHeight   = 18;
+        private const int CellPadX      = 8;
+        private const int CellPadY      = 6;
+        private const int ColumnGap     = 12;
         private const int CollapsedTips = 3;
 
         private readonly VaultObjective _objective;
@@ -31,17 +34,25 @@ namespace WizardsVaultGuide.UI {
         private readonly CardState      _state;
         private readonly string         _counter;
         private readonly string         _acclaim;
+        private readonly Dictionary<string, string> _chatLinks;
 
         private bool _expanded;
         private int  _laidOutWidth = -1;
 
         // Layout results
-        private List<string>        _titleLines = new List<string>();
-        private readonly List<(int y, string text, Color color)> _bodyLines = new List<(int, string, Color)>();
-        private int                 _rightWidth;
-        private int                 _badgeY;
-        private int                 _dividerY;
-        private readonly List<WaypointPill> _pills = new List<WaypointPill>();
+        private List<string>  _titleLines = new List<string>();
+        private int           _rightWidth;
+        private int           _badgeY;
+        private int           _dividerY;
+        private readonly List<(Rectangle bounds, RichTextBlock location, RichTextBlock notes)> _rows =
+            new List<(Rectangle, RichTextBlock, RichTextBlock)>();
+        private List<string>  _fallbackLines = new List<string>();
+        private int           _fallbackY;
+        private Rectangle     _toggleBounds;
+        private string        _toggleText;
+
+        private LinkHotspot _hoveredLink;
+        private bool        _toggleHovered;
 
         /// <summary>Raised when the user expands or collapses the tip list.</summary>
         public event EventHandler<bool> ExpandedChanged;
@@ -56,11 +67,16 @@ namespace WizardsVaultGuide.UI {
             _counter   = $"{Math.Min(objective.ProgressCurrent, objective.ProgressComplete)} / {objective.ProgressComplete}";
             _acclaim   = $"+{objective.Acclaim} AA";
 
+            _chatLinks = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var wp in guide?.Waypoints ?? Enumerable.Empty<WikiWaypoint>()) {
+                if (!string.IsNullOrEmpty(wp.Name) && !_chatLinks.ContainsKey(wp.Name)) _chatLinks[wp.Name] = wp.ChatLink;
+            }
+
             if (_state == CardState.Claimed) Opacity = 0.45f;
             Height = 80;
         }
 
-        private int TipCount     => _guide?.Tips.Count ?? 0;
+        private int  TipCount    => _guide?.Tips.Count ?? 0;
         private bool CanExpand   => TipCount > CollapsedTips;
         private int  VisibleTips => _expanded || !CanExpand ? TipCount : CollapsedTips;
 
@@ -79,109 +95,141 @@ namespace WizardsVaultGuide.UI {
             // Header, left side: wrapped title, then track / state badges.
             _titleLines = Theme.Wrap(Theme.Font16, _objective.Title ?? "", innerW - _rightWidth - 14);
             if (_titleLines.Count == 0) _titleLines.Add("");
-            int titleBottom = Pad + _titleLines.Count * Theme.Font16.LineHeight;
-            _badgeY  = titleBottom + 6;
+            _badgeY = Pad + _titleLines.Count * Theme.Font16.LineHeight + 6;
             int headerBottom = Math.Max(_badgeY + BadgeHeight, Pad + 24 + BarHeight);
 
             _dividerY = headerBottom + 10;
-            int y = _dividerY + 10;
+            int y = _dividerY + 8;
 
-            // Body: wiki tips.
-            _bodyLines.Clear();
-            Color tipColor = _state == CardState.Claimed ? Theme.TextMuted : Theme.TextTip;
+            _rows.Clear();
+            _fallbackLines = new List<string>();
+            _toggleBounds  = Rectangle.Empty;
+            _hoveredLink   = null;
+
             var tips = _guide?.Tips.Take(VisibleTips).ToList() ?? new List<WikiTip>();
 
             if (tips.Count == 0) {
-                foreach (string line in Theme.Wrap(Theme.Font14, "No wiki tip for this objective yet - it's usually completed through normal play.", innerW)) {
-                    _bodyLines.Add((y, line, Theme.TextMuted * 0.85f));
-                    y += Theme.Font14.LineHeight + LineGap;
-                }
+                _fallbackY     = y;
+                _fallbackLines = Theme.Wrap(Theme.Font14, "No wiki tip for this objective yet - it's usually completed through normal play.", innerW);
+                y += _fallbackLines.Count * (Theme.Font14.LineHeight + 3);
             } else {
-                for (int i = 0; i < tips.Count; i++) {
-                    string text = FormatTip(tips[i]);
-                    bool bullet = TipCount > 1;
-                    var lines = Theme.Wrap(Theme.Font14, text, innerW - (bullet ? 14 : 0));
-                    for (int l = 0; l < lines.Count; l++) {
-                        string prefix = !bullet ? "" : l == 0 ? "-  " : "   ";
-                        _bodyLines.Add((y, prefix + lines[l], tipColor));
-                        y += Theme.Font14.LineHeight + LineGap;
+                // Two columns when any tip names a location, like the wiki table; otherwise notes use the full width.
+                bool twoColumns = _guide.Tips.Any(t => !string.IsNullOrEmpty(t.Location));
+                int  locationW  = twoColumns ? MathHelper.Clamp((int)(innerW * 0.34f), 120, 190) : 0;
+                int  notesX     = Pad + CellPadX + (twoColumns ? locationW + ColumnGap : 0);
+                int  notesW     = Pad + innerW - CellPadX - notesX;
+
+                foreach (var tip in tips) {
+                    RichTextBlock location = null;
+                    if (twoColumns) {
+                        bool various = string.IsNullOrEmpty(tip.Location) || tip.Location.Equals("assorted", StringComparison.OrdinalIgnoreCase);
+                        location = RichTextBlock.Layout(various ? "Various locations" : tip.Location,
+                                                        new Point(Pad + CellPadX, y + CellPadY), locationW,
+                                                        Theme.Font14, various ? Theme.TextMuted : Theme.TextPrimary, _chatLinks);
                     }
-                    if (i < tips.Count - 1) y += ParagraphGap - LineGap;
+
+                    var notes = RichTextBlock.Layout(tip.Text, new Point(notesX, y + CellPadY), notesW,
+                                                     Theme.Font14, Theme.TextTip, _chatLinks);
+
+                    int contentH = Math.Max(location?.Height ?? 0, string.IsNullOrEmpty(tip.Text) ? 0 : notes.Height);
+                    int rowH     = Math.Max(contentH, Theme.Font14.LineHeight) + CellPadY * 2;
+                    _rows.Add((new Rectangle(Pad, y, innerW, rowH), location, notes));
+                    y += rowH;
                 }
 
                 if (CanExpand) {
-                    y += 4;
-                    string toggle = _expanded ? "Show fewer tips" : $"Show {TipCount - CollapsedTips} more tips";
-                    _bodyLines.Add((y, toggle, Theme.Link * 0.9f));
-                    y += Theme.Font14.LineHeight + LineGap;
+                    _toggleText   = _expanded ? "Show fewer tips" : $"Show {TipCount - CollapsedTips} more tips";
+                    int toggleW   = (int)Math.Ceiling(Theme.Font14.MeasureString(_toggleText).Width);
+                    y += 6;
+                    _toggleBounds = new Rectangle(Pad + CellPadX, y, toggleW, Theme.Font14.LineHeight + 4);
+                    y += _toggleBounds.Height;
                 }
-            }
-
-            // Footer: waypoint pills for the visible tips, wrapped into rows.
-            foreach (var pill in _pills) pill.Dispose();
-            _pills.Clear();
-
-            var waypoints = VisibleWaypoints(tips);
-            if (waypoints.Count > 0) {
-                y += 8;
-                int x = Pad;
-                foreach (var wp in waypoints) {
-                    var pill = new WaypointPill(wp) { Parent = this };
-                    if (x > Pad && x + pill.Width > Width - Pad) {
-                        x  = Pad;
-                        y += WaypointPill.PillHeight + 6;
-                    }
-                    pill.Location = new Point(x, y);
-                    x += pill.Width + 6;
-                    _pills.Add(pill);
-                }
-                y += WaypointPill.PillHeight;
-            } else {
-                y -= LineGap;
             }
 
             Height = y + Pad;
         }
 
-        private static string FormatTip(WikiTip tip) {
-            bool hasLocation = !string.IsNullOrEmpty(tip.Location) && !tip.Location.Equals("assorted", StringComparison.OrdinalIgnoreCase);
-            if (string.IsNullOrEmpty(tip.Text)) return hasLocation ? "Go to " + tip.Location + "." : "";
-            return hasLocation ? $"{tip.Location}: {tip.Text}" : tip.Text;
-        }
-
-        private List<WikiWaypoint> VisibleWaypoints(List<WikiTip> tips) {
-            if (_guide == null) return new List<WikiWaypoint>();
-            var names = new HashSet<string>(tips.SelectMany(t => t.PlaceNames), StringComparer.OrdinalIgnoreCase);
-            var raws  = new HashSet<string>(tips.SelectMany(t => t.RawChatLinks));
-            return _guide.Waypoints.Where(w => names.Contains(w.Name ?? "") || raws.Contains(w.ChatLink)).ToList();
-        }
+        private IEnumerable<LinkHotspot> AllLinks() =>
+            _rows.SelectMany(r => (r.location?.Links ?? Enumerable.Empty<LinkHotspot>()).Concat(r.notes.Links));
 
         // ------------------------------------------------------------------ input
 
+        protected override void OnMouseMoved(MouseEventArgs e) {
+            base.OnMouseMoved(e);
+            var p = RelativeMousePosition;
+
+            var link = AllLinks().FirstOrDefault(l => l.Contains(p));
+            _toggleHovered = link == null && _toggleBounds.Contains(p);
+
+            if (link != _hoveredLink) {
+                _hoveredLink     = link;
+                BasicTooltipText = link != null ? $"{link.Label}\nClick to copy {link.ChatLink}" : null;
+            }
+        }
+
+        protected override void OnMouseLeft(MouseEventArgs e) {
+            base.OnMouseLeft(e);
+            _hoveredLink     = null;
+            _toggleHovered   = false;
+            BasicTooltipText = null;
+        }
+
         protected override void OnClick(MouseEventArgs e) {
             base.OnClick(e);
-            if (!CanExpand) return;
+            var p = RelativeMousePosition;
 
-            _expanded     = !_expanded;
-            _laidOutWidth = -1;
-            RecalculateLayout();
-            ExpandedChanged?.Invoke(this, _expanded);
+            var link = AllLinks().FirstOrDefault(l => l.Contains(p));
+            if (link != null) {
+                ChatLinkClipboard.Copy(link.ChatLink);
+                return;
+            }
+
+            if (CanExpand && _toggleBounds.Contains(p)) {
+                _expanded     = !_expanded;
+                _laidOutWidth = -1;
+                RecalculateLayout();
+                ExpandedChanged?.Invoke(this, _expanded);
+            }
         }
 
         // ------------------------------------------------------------------ paint
 
-        public override void PaintBeforeChildren(SpriteBatch spriteBatch, Rectangle bounds) {
-            Color border = _state == CardState.Completed ? Theme.Gold
-                         : MouseOver && CanExpand        ? new Color(255, 255, 255) * 0.20f
-                         :                                 Theme.CardBorder;
-
+        protected override void Paint(SpriteBatch spriteBatch, Rectangle bounds) {
             spriteBatch.FillRounded(this, bounds, Theme.CardBackground);
             if (_state == CardState.Completed) spriteBatch.FillRounded(this, bounds, Theme.GoldTint);
-            spriteBatch.OutlineRounded(this, bounds, border);
+            spriteBatch.OutlineRounded(this, bounds, _state == CardState.Completed ? Theme.Gold : Theme.CardBorder);
 
+            PaintHeader(spriteBatch, bounds);
+
+            spriteBatch.Fill(this, new Rectangle(Pad, _dividerY, bounds.Width - Pad * 2, 1), Theme.Divider);
+
+            for (int i = 0; i < _fallbackLines.Count; i++) {
+                string line = _fallbackLines[i];
+                spriteBatch.DrawStringOnCtrl(this, line, Theme.Font14,
+                                             new Rectangle(Pad, _fallbackY + i * (Theme.Font14.LineHeight + 3), bounds.Width - Pad * 2, Theme.Font14.LineHeight),
+                                             Theme.TextMuted * 0.85f, false, HorizontalAlignment.Left, VerticalAlignment.Top);
+            }
+
+            var hovered = MouseOver ? _hoveredLink : null;
+            for (int i = 0; i < _rows.Count; i++) {
+                var row = _rows[i];
+                if (i % 2 == 0) spriteBatch.Fill(this, row.bounds, Theme.RowStripe);
+                if (i > 0)      spriteBatch.Fill(this, new Rectangle(row.bounds.X, row.bounds.Y, row.bounds.Width, 1), Theme.Divider);
+                row.location?.Paint(spriteBatch, this, hovered);
+                row.notes.Paint(spriteBatch, this, hovered);
+            }
+
+            if (_toggleBounds != Rectangle.Empty) {
+                bool hot = MouseOver && _toggleHovered;
+                spriteBatch.DrawStringOnCtrl(this, _toggleText, Theme.Font14, _toggleBounds, hot ? Color.White : Theme.Link,
+                                             false, HorizontalAlignment.Left, VerticalAlignment.Middle);
+                if (hot) spriteBatch.Fill(this, new Rectangle(_toggleBounds.X, _toggleBounds.Bottom - 2, _toggleBounds.Width, 1), Theme.Link * 0.8f);
+            }
+        }
+
+        private void PaintHeader(SpriteBatch spriteBatch, Rectangle bounds) {
             int innerRight = bounds.Width - Pad;
 
-            // Title
             Color titleColor = _state == CardState.Claimed ? Theme.TextMuted : Theme.TextPrimary;
             int ty = Pad;
             foreach (string line in _titleLines) {
@@ -206,20 +254,14 @@ namespace WizardsVaultGuide.UI {
             // Right block: counter + acclaim pill, thin bar beneath.
             var acclaimRect = spriteBatch.Pill(this, innerRight, Pad, 20, _acclaim, Theme.Font12,
                                                Theme.Acclaim * 0.30f, Color.Lerp(Theme.Acclaim, Color.White, 0.6f), alignRight: true);
-            spriteBatch.DrawStringOnCtrl(this, _counter, Theme.Font14, new Rectangle(innerRight - _rightWidth, Pad, acclaimRect.X - (innerRight - _rightWidth) - 8, 20),
+            spriteBatch.DrawStringOnCtrl(this, _counter, Theme.Font14,
+                                         new Rectangle(innerRight - _rightWidth, Pad, acclaimRect.X - (innerRight - _rightWidth) - 8, 20),
                                          _state == CardState.Claimed ? Theme.TextMuted : Theme.TextPrimary,
                                          false, HorizontalAlignment.Right, VerticalAlignment.Middle);
 
             float fraction = _objective.ProgressComplete > 0 ? (float)_objective.ProgressCurrent / _objective.ProgressComplete : 0f;
             Color fill     = _state == CardState.Claimed ? Theme.ClaimedGreen * 0.8f : _state == CardState.Completed ? Theme.Gold : Theme.ProgressBlue;
             spriteBatch.ProgressBar(this, new Rectangle(innerRight - _rightWidth, Pad + 26, _rightWidth, BarHeight), fraction, fill);
-
-            // Divider + tips
-            spriteBatch.Fill(this, new Rectangle(Pad, _dividerY, bounds.Width - Pad * 2, 1), Theme.Divider);
-            foreach (var (y, text, color) in _bodyLines) {
-                spriteBatch.DrawStringOnCtrl(this, text, Theme.Font14, new Rectangle(Pad, y, bounds.Width - Pad * 2, Theme.Font14.LineHeight),
-                                             color, false, HorizontalAlignment.Left, VerticalAlignment.Top);
-            }
         }
     }
 }
