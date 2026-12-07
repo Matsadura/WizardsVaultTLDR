@@ -244,6 +244,7 @@ namespace WizardsVaultGuide.Services {
             s = Regex.Replace(s, @" *\n *", "\n");
             s = BlankLines.Replace(s, "\n");
             s = Regex.Replace(s, @"\s+([.,;:!?])", "$1");
+            s = Regex.Replace(s, @"\s*\(see (?:the )?links?\)", "", RegexOptions.IgnoreCase); // refers to wiki links we don't show
             if (keepPlaceLinks) s = ChatLinkRegex.Replace(s, m => Mark(KindChatLink, m.Value));
             return s.Trim();
         }

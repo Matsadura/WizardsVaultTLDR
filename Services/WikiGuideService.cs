@@ -23,7 +23,7 @@ namespace WizardsVaultGuide.Services {
         private const string ApiUrl    = "https://wiki.guildwars2.com/api.php";
         private const string PageTitle = "Wizard's Vault/Easy objectives";
         private const string CacheFile = "wiki_guide_cache.json";
-        private const int    SchemaVersion = 2; // 2: tip text carries inline place-link markers
+        private const int    SchemaVersion = 3; // bump whenever parsing output changes
         // The wiki rejects #ask queries with too many OR'd conditions; 10 names per query is safe.
         private const int    PlaceBatchSize = 10;
 
