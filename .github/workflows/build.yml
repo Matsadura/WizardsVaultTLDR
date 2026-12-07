@@ -29,7 +29,8 @@ jobs:
         run: dotnet test tests/WizardsVaultTLDR.Tests -c Release --filter "Category!=Live"
 
       - name: Test against the live wiki
-        continue-on-error: true # a wiki outage shouldn't block builds; a failure here means the page changed
+        # A wiki outage shouldn't block pushes, but the weekly run must fail so a page change gets noticed.
+        continue-on-error: ${{ github.event_name != 'schedule' }}
         run: dotnet test tests/WizardsVaultTLDR.Tests -c Release --no-build --filter "Category=Live"
 
       - uses: actions/upload-artifact@v7
@@ -37,12 +38,14 @@ jobs:
           name: WizardsVaultTLDR
           path: bin/Release/net48/WizardsVaultTLDR.bhm
 
-      - name: Check manifest version matches tag
+      - name: Check versions match tag
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         run: |
-          $version = (Get-Content manifest.json -Raw | ConvertFrom-Json).version
-          if ("v$version" -ne "${{ github.ref_name }}") { throw "manifest.json version $version does not match tag ${{ github.ref_name }}" }
+          $manifest = (Get-Content manifest.json -Raw | ConvertFrom-Json).version
+          $project  = ([xml](Get-Content WizardsVaultTLDR.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if ("v$manifest" -ne "${{ github.ref_name }}") { throw "manifest.json version $manifest does not match tag ${{ github.ref_name }}" }
+          if ("v$project"  -ne "${{ github.ref_name }}") { throw "WizardsVaultTLDR.csproj version $project does not match tag ${{ github.ref_name }}" }
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
