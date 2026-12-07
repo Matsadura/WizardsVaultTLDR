@@ -4,11 +4,13 @@ using System.ComponentModel.Composition;
 using System.Threading.Tasks;
 using Blish_HUD;
 using Blish_HUD.Controls;
+using Blish_HUD.Input;
 using Blish_HUD.Modules;
 using Blish_HUD.Modules.Managers;
 using Blish_HUD.Settings;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 using WizardsVaultGuide.Models;
 using WizardsVaultGuide.Services;
 using WizardsVaultGuide.UI;
@@ -32,6 +34,10 @@ namespace WizardsVaultGuide {
         private SettingEntry<bool>        _hideClaimed;
         private SettingEntry<VaultPeriod> _defaultTab;
         private SettingEntry<bool>        _notify;
+        private SettingEntry<KeyBinding>  _toggleKey;
+        private SettingEntry<bool>        _showPve;
+        private SettingEntry<bool>        _showPvp;
+        private SettingEntry<bool>        _showWvw;
 
         private Texture2D        _icon;
         private Texture2D        _iconHover;
@@ -46,6 +52,9 @@ namespace WizardsVaultGuide {
         private DateTime? _mapRefreshDue;
         private DateTime  _nextResetUtc;
 
+        // Handlers attached to settings, which outlive the module's controls.
+        private readonly List<Action> _unsubscribe = new List<Action>();
+
         [ImportingConstructor]
         public WizardsVaultGuideModule([Import("ModuleParameters")] ModuleParameters moduleParameters) : base(moduleParameters) { }
 
@@ -59,7 +68,25 @@ namespace WizardsVaultGuide {
             _notify = settings.DefineSetting("NotifyClaimable", true,
                 () => "Notify when claimable",
                 () => "Show an on-screen alert when an objective or meta chest becomes ready to claim.");
+            _toggleKey = settings.DefineSetting("ToggleWindowKey", new KeyBinding(Keys.None),
+                () => "Toggle window",
+                () => "Key binding that opens or closes the Wizard's Vault Guide window.");
+            _showPve = settings.DefineSetting("ShowPvE", true, () => "Show PvE objectives", () => "List objectives of the PvE track.");
+            _showPvp = settings.DefineSetting("ShowPvP", true, () => "Show PvP objectives", () => "List objectives of the PvP track.");
+            _showWvw = settings.DefineSetting("ShowWvW", true, () => "Show WvW objectives", () => "List objectives of the WvW track.");
         }
+
+        private bool IsTrackShown(VaultObjective objective) {
+            switch ((objective.Track ?? "").ToLowerInvariant()) {
+                case "pvp": return _showPvp.Value;
+                case "wvw": return _showWvw.Value;
+                default:    return _showPve.Value;
+            }
+        }
+
+        private void OnTrackFilterChanged(object sender, ValueChangedEventArgs<bool> e) => _window?.MarkDirty();
+
+        private void OnToggleKeyActivated(object sender, EventArgs e) => _window?.ToggleWindow();
 
         protected override Task LoadAsync() {
             string dataDir = DirectoriesManager.GetFullDirectoryPath("wizardsvaultguide");
@@ -76,7 +103,9 @@ namespace WizardsVaultGuide {
         }
 
         protected override void OnModuleLoaded(EventArgs e) {
-            _window = new VaultGuideWindow(_windowBackground, _icon, _vault, _wiki, _hideClaimed, _defaultTab);
+            _window = new VaultGuideWindow(_windowBackground, _icon, _vault, _wiki, _hideClaimed, _defaultTab) {
+                ObjectiveFilter = IsTrackShown
+            };
 
             _cornerIcon = new CornerIcon(_icon, _iconHover, "Wizard's Vault Guide") {
                 Priority = 1847293610 // stable, arbitrary slot among other modules' icons
@@ -86,11 +115,23 @@ namespace WizardsVaultGuide {
             var menu = new ContextMenuStrip();
             menu.AddMenuItem("Refresh Wizard's Vault").Click += (s, args) => _ = _vault.RefreshAsync();
             menu.AddMenuItem("Reload Wiki").Click            += (s, args) => _ = _wiki.LoadAsync(forceRefresh: true);
+            foreach (var (label, setting) in new[] { ("Show PvE", _showPve), ("Show PvP", _showPvp), ("Show WvW", _showWvw) }) {
+                var item = menu.AddMenuItem(label);
+                item.CanCheck = true;
+                item.Checked  = setting.Value;
+                item.CheckedChanged += (s, args) => setting.Value = args.Checked;
+                EventHandler<ValueChangedEventArgs<bool>> syncItem = (s, args) => item.Checked = args.NewValue;
+                setting.SettingChanged += syncItem;
+                setting.SettingChanged += OnTrackFilterChanged;
+                _unsubscribe.Add(() => setting.SettingChanged -= syncItem);
+            }
             _cornerIcon.Menu = menu;
 
             GameService.Gw2Mumble.CurrentMap.MapChanged += OnMapChanged;
             GameService.Overlay.UserLocale.SettingChanged += OnLocaleChanged;
             _vault.BecameClaimable += OnBecameClaimable;
+            _toggleKey.Value.Enabled    = true;
+            _toggleKey.Value.Activated += OnToggleKeyActivated;
             _nextResetUtc = NextResetUtc();
 
             // Neither download blocks module loading.
@@ -147,6 +188,15 @@ namespace WizardsVaultGuide {
             GameService.Gw2Mumble.CurrentMap.MapChanged -= OnMapChanged;
             GameService.Overlay.UserLocale.SettingChanged -= OnLocaleChanged;
             if (_vault != null) _vault.BecameClaimable -= OnBecameClaimable;
+            if (_toggleKey != null) {
+                _toggleKey.Value.Activated -= OnToggleKeyActivated;
+                _toggleKey.Value.Enabled    = false;
+            }
+            foreach (var setting in new[] { _showPve, _showPvp, _showWvw }) {
+                if (setting != null) setting.SettingChanged -= OnTrackFilterChanged;
+            }
+            foreach (var undo in _unsubscribe) undo();
+            _unsubscribe.Clear();
 
             _cornerIcon?.Menu?.Dispose();
             _cornerIcon?.Dispose();

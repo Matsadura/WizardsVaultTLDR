@@ -34,6 +34,12 @@ namespace WizardsVaultGuide.UI {
 
         private volatile bool _dirty = true;
 
+        /// <summary>Which objectives to list besides the hide-claimed toggle (e.g. track filters). Null shows all.</summary>
+        public Func<VaultObjective, bool> ObjectiveFilter { get; set; }
+
+        /// <summary>Rebuilds the list on the next update.</summary>
+        public void MarkDirty() => _dirty = true;
+
         public VaultGuideWindow(Texture2D background, Texture2D emblem, VaultApiService vault, WikiGuideService wiki,
                                 SettingEntry<bool> hideClaimed, SettingEntry<VaultPeriod> tab)
             // The background is drawn at its full texture size, so it must be exactly the window region's size
@@ -185,7 +191,7 @@ namespace WizardsVaultGuide.UI {
 
                 var objectives = snapshot.Data.Objectives
                     .Select((o, index) => (o, index))
-                    .Where(t => !(_hideClaimed.Value && t.o.Claimed))
+                    .Where(t => !(_hideClaimed.Value && t.o.Claimed) && (ObjectiveFilter?.Invoke(t.o) ?? true))
                     .OrderBy(t => t.o.Claimed ? 2 : t.o.IsComplete ? 0 : 1)   // ready-to-claim first, claimed last
                     .ThenBy(t => t.index)
                     .Select(t => t.o)
