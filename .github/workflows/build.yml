@@ -16,9 +16,9 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.x'
 
@@ -32,7 +32,7 @@ jobs:
         continue-on-error: true # a wiki outage shouldn't block builds; a failure here means the page changed
         run: dotnet test tests/WizardsVaultGuide.Tests -c Release --no-build --filter "Category=Live"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: WizardsVaultGuide
           path: bin/Release/net48/WizardsVaultGuide.bhm
