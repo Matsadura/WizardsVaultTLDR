@@ -13,10 +13,10 @@ using Blish_HUD.Modules.Managers;
 using Gw2Sharp.WebApi.V2.Models;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using WizardsVaultGuide.Models;
+using WizardsVaultTLDR.Models;
 using File = System.IO.File;
 
-namespace WizardsVaultGuide.Services {
+namespace WizardsVaultTLDR.Services {
 
     /// <summary>
     /// Reads /v2/account/wizardsvault/{daily,weekly,special} with the module's API subtoken.
@@ -64,7 +64,7 @@ namespace WizardsVaultGuide.Services {
             _apiManager = apiManager;
             _statePath  = Path.Combine(stateDirectory, StateFile);
             _http       = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-            _http.DefaultRequestHeaders.UserAgent.ParseAdd($"WizardsVaultGuide/{moduleVersion} (Blish HUD module)");
+            _http.DefaultRequestHeaders.UserAgent.ParseAdd($"WizardsVaultTLDR/{moduleVersion} (Blish HUD module)");
             // Always ask for the newest GW2 API response schema.
             _http.DefaultRequestHeaders.Add("X-Schema-Version", "latest");
 
@@ -314,7 +314,7 @@ namespace WizardsVaultGuide.Services {
                         ?? new Dictionary<VaultPeriod, PeriodMarker>();
                 }
             } catch (Exception ex) {
-                Contingencies.CheckFile(ex, _statePath, "read the Wizard's Vault Guide state file");
+                Contingencies.CheckFile(ex, _statePath, "read the Wizard's Vault TLDR state file");
                 Logger.Warn(ex, "Ignoring unreadable vault state file.");
             }
             return new Dictionary<VaultPeriod, PeriodMarker>();
@@ -324,7 +324,7 @@ namespace WizardsVaultGuide.Services {
             try {
                 File.WriteAllText(_statePath, JsonConvert.SerializeObject(_markers, Formatting.Indented));
             } catch (Exception ex) {
-                Contingencies.CheckFile(ex, _statePath, "save the Wizard's Vault Guide state file");
+                Contingencies.CheckFile(ex, _statePath, "save the Wizard's Vault TLDR state file");
                 Logger.Warn(ex, "Failed to save vault state.");
             }
         }

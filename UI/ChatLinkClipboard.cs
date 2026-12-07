@@ -2,7 +2,7 @@ using System;
 using Blish_HUD;
 using Blish_HUD.Controls;
 
-namespace WizardsVaultGuide.UI {
+namespace WizardsVaultTLDR.UI {
 
     internal static class ChatLinkClipboard {
 

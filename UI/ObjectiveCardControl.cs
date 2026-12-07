@@ -6,10 +6,10 @@ using Blish_HUD.Controls;
 using Blish_HUD.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using WizardsVaultGuide.Models;
-using WizardsVaultGuide.Services;
+using WizardsVaultTLDR.Models;
+using WizardsVaultTLDR.Services;
 
-namespace WizardsVaultGuide.UI {
+namespace WizardsVaultTLDR.UI {
 
     /// <summary>
     /// One Wizard's Vault objective: a header (title, track, progress, acclaim) above the wiki tips, laid out

@@ -11,16 +11,16 @@ using Blish_HUD.Settings;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
-using WizardsVaultGuide.Models;
-using WizardsVaultGuide.Services;
-using WizardsVaultGuide.UI;
+using WizardsVaultTLDR.Models;
+using WizardsVaultTLDR.Services;
+using WizardsVaultTLDR.UI;
 
-namespace WizardsVaultGuide {
+namespace WizardsVaultTLDR {
 
     [Export(typeof(Blish_HUD.Modules.Module))]
-    public class WizardsVaultGuideModule : Blish_HUD.Modules.Module {
+    public class WizardsVaultTLDRModule : Blish_HUD.Modules.Module {
 
-        private static readonly Logger Logger = Logger.GetLogger<WizardsVaultGuideModule>();
+        private static readonly Logger Logger = Logger.GetLogger<WizardsVaultTLDRModule>();
 
         private static readonly TimeSpan RefreshInterval  = TimeSpan.FromMinutes(5);
         // Give the game server a moment to update the account after a map load.
@@ -56,7 +56,7 @@ namespace WizardsVaultGuide {
         private DateTime  _nextResetUtc;
 
         [ImportingConstructor]
-        public WizardsVaultGuideModule([Import("ModuleParameters")] ModuleParameters moduleParameters) : base(moduleParameters) { }
+        public WizardsVaultTLDRModule([Import("ModuleParameters")] ModuleParameters moduleParameters) : base(moduleParameters) { }
 
         protected override void DefineSettings(SettingCollection settings) {
             _hideClaimed = settings.DefineSetting("HideClaimed", false,
@@ -70,7 +70,7 @@ namespace WizardsVaultGuide {
                 () => "Show an on-screen alert when an objective or meta chest becomes ready to claim.");
             _toggleKey = settings.DefineSetting("ToggleWindowKey", new KeyBinding(Keys.None),
                 () => "Toggle window",
-                () => "Key binding that opens or closes the Wizard's Vault Guide window.");
+                () => "Key binding that opens or closes the Wizard's Vault TLDR window.");
             _showPve = settings.DefineSetting("ShowPvE", true, () => "Show PvE objectives", () => "List objectives of the PvE track.");
             _showPvp = settings.DefineSetting("ShowPvP", true, () => "Show PvP objectives", () => "List objectives of the PvP track.");
             _showWvw = settings.DefineSetting("ShowWvW", true, () => "Show WvW objectives", () => "List objectives of the WvW track.");
@@ -80,7 +80,7 @@ namespace WizardsVaultGuide {
 
             _showCornerIcon = settings.DefineSetting("ShowCornerIcon", true,
                 () => "Show corner icon",
-                () => "Show the Wizard's Vault Guide icon at the top left of the screen. Without it, open the window with the key binding or the mini tracker.");
+                () => "Show the Wizard's Vault TLDR icon at the top left of the screen. Without it, open the window with the key binding or the mini tracker.");
 
             // Not shown in the settings panel.
             var internalSettings = settings.AddSubCollection("Internal");
@@ -104,8 +104,8 @@ namespace WizardsVaultGuide {
         }
 
         protected override Task LoadAsync() {
-            string dataDir = DirectoriesManager.GetFullDirectoryPath("wizardsvaultguide");
-            string version = typeof(WizardsVaultGuideModule).Assembly.GetName().Version.ToString(3);
+            string dataDir = DirectoriesManager.GetFullDirectoryPath("wizardsvaulttldr");
+            string version = typeof(WizardsVaultTLDRModule).Assembly.GetName().Version.ToString(3);
 
             _wiki  = new WikiGuideService(dataDir, version);
             _vault = new VaultApiService(Gw2ApiManager, dataDir, version);
@@ -121,7 +121,7 @@ namespace WizardsVaultGuide {
                 ObjectiveFilter = IsTrackShown
             };
 
-            _cornerIcon = new CornerIcon(_icon, _iconHover, "Wizard's Vault Guide") {
+            _cornerIcon = new CornerIcon(_icon, _iconHover, "Wizard's Vault TLDR") {
                 Priority = 1847293610 // stable, arbitrary slot among other modules' icons
             };
             _cornerIcon.Click += (s, args) => _window.ToggleWindow();

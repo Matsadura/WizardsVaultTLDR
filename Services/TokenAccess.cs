@@ -1,7 +1,7 @@
 using System;
 using System.Reflection;
 
-namespace WizardsVaultGuide.Services {
+namespace WizardsVaultTLDR.Services {
 
     /// <summary>
     /// Where the module's API subtoken lives. Neither Gw2Sharp 1.7.4 nor Blish HUD exposes it publicly, so it is

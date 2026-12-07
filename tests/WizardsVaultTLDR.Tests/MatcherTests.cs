@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using WizardsVaultGuide.Models;
-using WizardsVaultGuide.Services;
+using WizardsVaultTLDR.Models;
+using WizardsVaultTLDR.Services;
 using Xunit;
 
-namespace WizardsVaultGuide.Tests {
+namespace WizardsVaultTLDR.Tests {
 
     public class MatcherTests {
 

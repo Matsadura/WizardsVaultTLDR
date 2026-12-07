@@ -6,10 +6,10 @@ using Blish_HUD.Content;
 using Blish_HUD.Controls;
 using Blish_HUD.Settings;
 using Microsoft.Xna.Framework;
-using WizardsVaultGuide.Models;
-using WizardsVaultGuide.Services;
+using WizardsVaultTLDR.Models;
+using WizardsVaultTLDR.Services;
 
-namespace WizardsVaultGuide.UI {
+namespace WizardsVaultTLDR.UI {
 
     /// <summary>
     /// The main window, built like Blish HUD's own: the game's window texture with Daily / Weekly / Special
@@ -51,9 +51,9 @@ namespace WizardsVaultGuide.UI {
             _tab        = tab;
 
             Parent        = GameService.Graphics.SpriteScreen;
-            Title         = "Wizard's Vault Guide";
+            Title         = "Wizard's Vault TLDR";
             Emblem        = Theme.EmblemTexture;
-            Id            = "WizardsVaultGuide_MainWindow2"; // new id: the old saved size belongs to the old layout
+            Id            = "WizardsVaultTLDR_MainWindow";
             SavesPosition = true;
             SavesSize     = true;
             CanResize     = true;

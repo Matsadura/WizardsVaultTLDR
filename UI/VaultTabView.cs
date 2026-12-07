@@ -5,9 +5,9 @@ using Blish_HUD;
 using Blish_HUD.Controls;
 using Blish_HUD.Graphics.UI;
 using Microsoft.Xna.Framework;
-using WizardsVaultGuide.Models;
+using WizardsVaultTLDR.Models;
 
-namespace WizardsVaultGuide.UI {
+namespace WizardsVaultTLDR.UI {
 
     /// <summary>One tab of the main window: a toolbar (Hide Claimed, status, Refresh, Reload Wiki) over the objective list.</summary>
     internal class VaultTabView : View {

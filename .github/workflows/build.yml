@@ -23,19 +23,19 @@ jobs:
           dotnet-version: '8.0.x'
 
       - name: Build module
-        run: dotnet build WizardsVaultGuide.csproj -c Release
+        run: dotnet build WizardsVaultTLDR.csproj -c Release
 
       - name: Test
-        run: dotnet test tests/WizardsVaultGuide.Tests -c Release --filter "Category!=Live"
+        run: dotnet test tests/WizardsVaultTLDR.Tests -c Release --filter "Category!=Live"
 
       - name: Test against the live wiki
         continue-on-error: true # a wiki outage shouldn't block builds; a failure here means the page changed
-        run: dotnet test tests/WizardsVaultGuide.Tests -c Release --no-build --filter "Category=Live"
+        run: dotnet test tests/WizardsVaultTLDR.Tests -c Release --no-build --filter "Category=Live"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: WizardsVaultGuide
-          path: bin/Release/net48/WizardsVaultGuide.bhm
+          name: WizardsVaultTLDR
+          path: bin/Release/net48/WizardsVaultTLDR.bhm
 
       - name: Check manifest version matches tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -48,4 +48,4 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" bin/Release/net48/WizardsVaultGuide.bhm --title "Wizard's Vault Guide ${{ github.ref_name }}" --generate-notes
+        run: gh release create "${{ github.ref_name }}" bin/Release/net48/WizardsVaultTLDR.bhm --title "Wizard's Vault TLDR ${{ github.ref_name }}" --generate-notes

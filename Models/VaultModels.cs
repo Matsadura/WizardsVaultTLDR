@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 
-namespace WizardsVaultGuide.Models {
+namespace WizardsVaultTLDR.Models {
 
     public enum VaultPeriod {
         Daily,

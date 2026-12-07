@@ -4,11 +4,11 @@ using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using WizardsVaultGuide.Models;
-using WizardsVaultGuide.Services;
+using WizardsVaultTLDR.Models;
+using WizardsVaultTLDR.Services;
 using Xunit;
 
-namespace WizardsVaultGuide.Tests {
+namespace WizardsVaultTLDR.Tests {
 
     /// <summary>
     /// Parses the live wiki page. Fails when the page's layout changes in a way the parser no longer understands.
@@ -21,7 +21,7 @@ namespace WizardsVaultGuide.Tests {
         public async Task Live_page_still_parses() {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             using (var http = new HttpClient()) {
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("WizardsVaultGuide-tests (Blish HUD module CI)");
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("WizardsVaultTLDR-tests (Blish HUD module CI)");
                 string json = await http.GetStringAsync("https://wiki.guildwars2.com/api.php?action=query&prop=revisions&rvprop=content"
                                                 + "&rvslots=main&format=json&titles=" + Uri.EscapeDataString("Wizard's Vault/Easy objectives"));
 

@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
-using WizardsVaultGuide.Models;
+using WizardsVaultTLDR.Models;
 
-namespace WizardsVaultGuide.Services {
+namespace WizardsVaultTLDR.Services {
 
     public class GuideMatch {
         public WikiGuideEntry Entry { get; set; }

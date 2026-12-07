@@ -4,10 +4,10 @@ using Blish_HUD;
 using Blish_HUD.Controls;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using WizardsVaultGuide.Models;
-using WizardsVaultGuide.Services;
+using WizardsVaultTLDR.Models;
+using WizardsVaultTLDR.Services;
 
-namespace WizardsVaultGuide.UI {
+namespace WizardsVaultTLDR.UI {
 
     /// <summary>Summary card for the daily / weekly meta chest.</summary>
     internal class MetaBannerControl : Control {

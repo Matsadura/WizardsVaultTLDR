@@ -1,7 +1,7 @@
 using System;
 using Blish_HUD.Debug;
 
-namespace WizardsVaultGuide.Services {
+namespace WizardsVaultTLDR.Services {
 
     /// <summary>
     /// Tells the user when security software blocks the module, as Blish HUD's module guidelines ask.

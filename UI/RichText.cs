@@ -6,9 +6,9 @@ using Blish_HUD.Controls;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using MonoGame.Extended.BitmapFonts;
-using WizardsVaultGuide.Services;
+using WizardsVaultTLDR.Services;
 
-namespace WizardsVaultGuide.UI {
+namespace WizardsVaultTLDR.UI {
 
     /// <summary>A clickable chat link inside laid-out rich text.</summary>
     internal class LinkHotspot {

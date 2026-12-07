@@ -1,11 +1,11 @@
 {
   "manifest_version": 1,
-  "name": "Wizard's Vault Guide",
-  "namespace": "WizardsVaultGuide",
-  "package": "WizardsVaultGuide.dll",
-  "version": "1.1.0",
+  "name": "Wizard's Vault TLDR",
+  "namespace": "WizardsVaultTLDR",
+  "package": "WizardsVaultTLDR.dll",
+  "version": "1.1.1",
   "description": "Shows your Wizard's Vault daily, weekly and special objectives with live progress, plus fast-completion tips and copyable waypoint links from the Guild Wars 2 Wiki.",
-  "url": "https://github.com/Matsadura/WizardsVaultGuide",
+  "url": "https://github.com/Matsadura/WizardsVaultTLDR",
   "author": {
     "name": "Matsadura",
     "url": "https://github.com/Matsadura"
@@ -28,7 +28,7 @@
     }
   },
   "directories": [
-    "wizardsvaultguide"
+    "wizardsvaulttldr"
   ],
   "enable_without_gw2": false
 }

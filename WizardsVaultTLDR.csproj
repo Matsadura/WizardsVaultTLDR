@@ -3,16 +3,16 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <LangVersion>9.0</LangVersion>
-    <AssemblyName>WizardsVaultGuide</AssemblyName>
-    <RootNamespace>WizardsVaultGuide</RootNamespace>
+    <AssemblyName>WizardsVaultTLDR</AssemblyName>
+    <RootNamespace>WizardsVaultTLDR</RootNamespace>
     <PlatformTarget>x64</PlatformTarget>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Deterministic>true</Deterministic>
     <!-- Blish HUD already ships every dependency; only our own dll goes into the .bhm. -->
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <!-- BlishHUD.targets (from the NuGet package) zips $(OutDir) into $(BlishHUDModuleOutputDir)WizardsVaultGuide.bhm -->
-    <BlishHUDModuleFileName>WizardsVaultGuide</BlishHUDModuleFileName>
+    <!-- BlishHUD.targets (from the NuGet package) zips $(OutDir) into $(BlishHUDModuleOutputDir)WizardsVaultTLDR.bhm -->
+    <BlishHUDModuleFileName>WizardsVaultTLDR</BlishHUDModuleFileName>
   </PropertyGroup>
 
   <ItemGroup>

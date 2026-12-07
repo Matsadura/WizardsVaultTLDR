@@ -1,10 +1,10 @@
 using System.IO;
 using System.Linq;
-using WizardsVaultGuide.Models;
-using WizardsVaultGuide.Services;
+using WizardsVaultTLDR.Models;
+using WizardsVaultTLDR.Services;
 using Xunit;
 
-namespace WizardsVaultGuide.Tests {
+namespace WizardsVaultTLDR.Tests {
 
     public class ParserTests {
 

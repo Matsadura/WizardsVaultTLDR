@@ -1,4 +1,4 @@
-# Wizard's Vault Guide
+# Wizard's Vault TLDR
 
 A [Blish HUD](https://blishhud.com) module that shows your Wizard's Vault objectives in game, with tips from the GW2 Wiki's [Easy objectives](https://wiki.guildwars2.com/wiki/Wizard%27s_Vault/Easy_objectives) page on how to finish each one quickly.
 
@@ -24,7 +24,7 @@ Progress refreshes every 5 minutes, after each map change and at reset. The wiki
 
 ## Installation
 
-Download `WizardsVaultGuide.bhm` from the [latest release](https://github.com/Matsadura/WizardsVaultGuide/releases/latest) and put it in Blish HUD's `modules` folder, then enable it under Manage Modules.
+Download `WizardsVaultTLDR.bhm` from the [latest release](https://github.com/Matsadura/WizardsVaultTLDR/releases/latest) and put it in Blish HUD's `modules` folder, then enable it under Manage Modules.
 
 The module needs the **Account** and **Progression** API permissions. **Wallet** is optional and only used for the Astral Acclaim balance.
 
@@ -46,7 +46,7 @@ Requires the .NET SDK and the .NET Framework 4.8 targeting pack.
 
 ```
 dotnet build -c Release
-dotnet test tests/WizardsVaultGuide.Tests --filter "Category!=Live"
+dotnet test tests/WizardsVaultTLDR.Tests --filter "Category!=Live"
 ```
 
-The module is written to `bin/Release/net48/WizardsVaultGuide.bhm`.
+The module is written to `bin/Release/net48/WizardsVaultTLDR.bhm`.

@@ -8,9 +8,9 @@ using System.Threading.Tasks;
 using Blish_HUD;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using WizardsVaultGuide.Models;
+using WizardsVaultTLDR.Models;
 
-namespace WizardsVaultGuide.Services {
+namespace WizardsVaultTLDR.Services {
 
     /// <summary>
     /// Downloads "Wizard's Vault/Easy objectives" from the GW2 Wiki, parses it, resolves the
@@ -45,7 +45,7 @@ namespace WizardsVaultGuide.Services {
             _cachePath = Path.Combine(cacheDirectory, CacheFile);
             _http      = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
             _http.DefaultRequestHeaders.UserAgent.ParseAdd(
-                $"WizardsVaultGuide/{moduleVersion} (Blish HUD module; +https://wiki.guildwars2.com/wiki/Wizard%27s_Vault/Easy_objectives)");
+                $"WizardsVaultTLDR/{moduleVersion} (Blish HUD module; +https://wiki.guildwars2.com/wiki/Wizard%27s_Vault/Easy_objectives)");
         }
 
         /// <summary>Loads the guide from cache, downloading it when the cache is missing, expired or <paramref name="forceRefresh"/> is set.</summary>

@@ -5,9 +5,9 @@ using System.Linq;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
-using WizardsVaultGuide.Models;
+using WizardsVaultTLDR.Models;
 
-namespace WizardsVaultGuide.Services {
+namespace WizardsVaultTLDR.Services {
 
     /// <summary>
     /// Parses the wikitext of "Wizard's Vault/Easy objectives".

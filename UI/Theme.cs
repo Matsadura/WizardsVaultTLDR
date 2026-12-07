@@ -7,7 +7,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using MonoGame.Extended.BitmapFonts;
 
-namespace WizardsVaultGuide.UI {
+namespace WizardsVaultTLDR.UI {
 
     /// <summary>Colors, fonts and drawing primitives shared by the module's controls.</summary>
     internal static class Theme {
@@ -66,10 +66,10 @@ namespace WizardsVaultGuide.UI {
         private static readonly AsyncTexture2D WeeklyTexture  = AsyncTexture2D.FromAssetId(602781);
         private static readonly AsyncTexture2D SpecialTexture = AsyncTexture2D.FromAssetId(3124848); // The Wizard's Tower
 
-        public static AsyncTexture2D PeriodIcon(WizardsVaultGuide.Models.VaultPeriod period) {
+        public static AsyncTexture2D PeriodIcon(WizardsVaultTLDR.Models.VaultPeriod period) {
             switch (period) {
-                case WizardsVaultGuide.Models.VaultPeriod.Weekly:  return WeeklyTexture;
-                case WizardsVaultGuide.Models.VaultPeriod.Special: return SpecialTexture;
+                case WizardsVaultTLDR.Models.VaultPeriod.Weekly:  return WeeklyTexture;
+                case WizardsVaultTLDR.Models.VaultPeriod.Special: return SpecialTexture;
                 default:                                           return DailyTexture;
             }
         }

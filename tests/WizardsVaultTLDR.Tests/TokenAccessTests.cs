@@ -1,10 +1,10 @@
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using WizardsVaultGuide.Services;
+using WizardsVaultTLDR.Services;
 using Xunit;
 
-namespace WizardsVaultGuide.Tests {
+namespace WizardsVaultTLDR.Tests {
 
     /// <summary>
     /// The module reads its API subtoken through non-public members of Gw2Sharp and Blish HUD.

@@ -6,10 +6,10 @@ using Blish_HUD.Input;
 using Blish_HUD.Settings;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using WizardsVaultGuide.Models;
-using WizardsVaultGuide.Services;
+using WizardsVaultTLDR.Models;
+using WizardsVaultTLDR.Services;
 
-namespace WizardsVaultGuide.UI {
+namespace WizardsVaultTLDR.UI {
 
     /// <summary>
     /// Small always-on-screen readout of daily / weekly meta progress and how many objectives are ready
@@ -38,7 +38,7 @@ namespace WizardsVaultGuide.UI {
             Parent           = GameService.Graphics.SpriteScreen;
             Size             = new Point(TrackerWidth, Pad * 2 + RowHeight * Periods.Length);
             Location         = position.Value;
-            BasicTooltipText = "Wizard's Vault Guide\nClick to open - drag to move";
+            BasicTooltipText = "Wizard's Vault TLDR\nClick to open - drag to move";
             ZIndex           = Screen.MENUUI_BASEINDEX;
 
             GameService.Input.Mouse.LeftMouseButtonReleased += OnGlobalLeftReleased;
