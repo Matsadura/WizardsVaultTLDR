@@ -40,7 +40,8 @@ namespace WizardsVaultGuide.UI {
             // (a larger stock texture would spill past the window's right and bottom edges).
             : base(background,
                    new Rectangle(0, 0, background.Width, background.Height),
-                   new Rectangle(10, 0, background.Width - 20, background.Height)) {
+                   // Content starts 26px down (as in Blish HUD's stock window regions) so it clears the title bar.
+                   new Rectangle(10, 26, background.Width - 20, background.Height - 26)) {
 
             _vault       = vault;
             _wiki        = wiki;
