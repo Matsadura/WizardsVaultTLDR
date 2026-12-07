@@ -80,21 +80,8 @@ namespace WizardsVaultGuide.Services {
         }
 
         /// <summary>Finds the guide entry for an API objective title.</summary>
-        public WikiGuideEntry Find(string apiTitle, VaultPeriod period) {
-            var entries = _cache.Entries;
-            if (entries.Count == 0 || string.IsNullOrEmpty(apiTitle)) return null;
-
-            string exact = WikitextParser.NormalizeTitle(apiTitle);
-            string loose = WikitextParser.NormalizeTitle(apiTitle, ignoreNumbers: true);
-
-            // 1. Same period, exact title. 2. Any period, exact. 3. Same period, numbers ignored. 4. Any period, numbers ignored.
-            if (entries.TryGetValue(Key(period, exact), out var hit)) return hit;
-
-            var all = entries.Values;
-            return all.FirstOrDefault(e => WikitextParser.NormalizeTitle(e.Title) == exact)
-                ?? all.FirstOrDefault(e => e.Period == period && WikitextParser.NormalizeTitle(e.Title, true) == loose)
-                ?? all.FirstOrDefault(e => WikitextParser.NormalizeTitle(e.Title, true) == loose);
-        }
+        public GuideMatch Find(string apiTitle, VaultPeriod period) =>
+            TitleMatcher.Find(_cache.Entries.Values.ToList(), apiTitle, period);
 
         // ------------------------------------------------------------------ download
 

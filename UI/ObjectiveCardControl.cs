@@ -7,6 +7,7 @@ using Blish_HUD.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using WizardsVaultGuide.Models;
+using WizardsVaultGuide.Services;
 
 namespace WizardsVaultGuide.UI {
 
@@ -31,6 +32,7 @@ namespace WizardsVaultGuide.UI {
 
         private readonly VaultObjective _objective;
         private readonly WikiGuideEntry _guide;
+        private readonly bool           _similar;
         private readonly CardState      _state;
         private readonly string         _counter;
         private readonly string         _acclaim;
@@ -47,6 +49,8 @@ namespace WizardsVaultGuide.UI {
         private readonly List<(Rectangle bounds, RichTextBlock location, RichTextBlock notes)> _rows =
             new List<(Rectangle, RichTextBlock, RichTextBlock)>();
         private List<string>  _fallbackLines = new List<string>();
+        private List<string>  _similarLines  = new List<string>();
+        private int           _similarY;
         private int           _fallbackY;
         private Rectangle     _toggleBounds;
         private string        _toggleText;
@@ -59,16 +63,17 @@ namespace WizardsVaultGuide.UI {
 
         public int ObjectiveId => _objective.Id;
 
-        public ObjectiveCardControl(VaultObjective objective, WikiGuideEntry guide, bool expanded) {
+        public ObjectiveCardControl(VaultObjective objective, GuideMatch match, bool expanded) {
             _objective = objective;
-            _guide     = guide;
+            _guide     = match?.Entry;
+            _similar   = match?.IsSimilar ?? false;
             _expanded  = expanded;
             _state     = objective.Claimed ? CardState.Claimed : objective.IsComplete ? CardState.Completed : CardState.InProgress;
             _counter   = $"{Math.Min(objective.ProgressCurrent, objective.ProgressComplete)} / {objective.ProgressComplete}";
             _acclaim   = $"+{objective.Acclaim} AA";
 
             _chatLinks = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var wp in guide?.Waypoints ?? Enumerable.Empty<WikiWaypoint>()) {
+            foreach (var wp in _guide?.Waypoints ?? Enumerable.Empty<WikiWaypoint>()) {
                 if (!string.IsNullOrEmpty(wp.Name) && !_chatLinks.ContainsKey(wp.Name)) _chatLinks[wp.Name] = wp.ChatLink;
             }
 
@@ -107,6 +112,13 @@ namespace WizardsVaultGuide.UI {
             _hoveredLink   = null;
 
             var tips = _guide?.Tips.Take(VisibleTips).ToList() ?? new List<WikiTip>();
+
+            _similarLines = new List<string>();
+            if (_similar && tips.Count > 0) {
+                _similarY     = y;
+                _similarLines = Theme.Wrap(Theme.Font12, "Tips from a similar objective: " + _guide.Title, innerW);
+                y += _similarLines.Count * (Theme.Font12.LineHeight + 2) + 4;
+            }
 
             if (tips.Count == 0) {
                 _fallbackY     = y;
@@ -209,6 +221,12 @@ namespace WizardsVaultGuide.UI {
                 spriteBatch.DrawStringOnCtrl(this, line, Theme.Font14,
                                              new Rectangle(Pad, _fallbackY + i * (Theme.Font14.LineHeight + 3), bounds.Width - Pad * 2, Theme.Font14.LineHeight),
                                              Theme.TextMuted * 0.85f, false, HorizontalAlignment.Left, VerticalAlignment.Top);
+            }
+
+            for (int i = 0; i < _similarLines.Count; i++) {
+                spriteBatch.DrawStringOnCtrl(this, _similarLines[i], Theme.Font12,
+                                             new Rectangle(Pad, _similarY + i * (Theme.Font12.LineHeight + 2), bounds.Width - Pad * 2, Theme.Font12.LineHeight),
+                                             Theme.TextMuted, false, HorizontalAlignment.Left, VerticalAlignment.Top);
             }
 
             var hovered = MouseOver ? _hoveredLink : null;
