@@ -1,0 +1,51 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1' # weekly: notices when the wiki page changes layout
+  workflow_dispatch:
+
+permissions:
+  contents: write # create releases for v* tags
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build module
+        run: dotnet build WizardsVaultGuide.csproj -c Release
+
+      - name: Test
+        run: dotnet test tests/WizardsVaultGuide.Tests -c Release --filter "Category!=Live"
+
+      - name: Test against the live wiki
+        continue-on-error: true # a wiki outage shouldn't block builds; a failure here means the page changed
+        run: dotnet test tests/WizardsVaultGuide.Tests -c Release --no-build --filter "Category=Live"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WizardsVaultGuide
+          path: bin/Release/net48/WizardsVaultGuide.bhm
+
+      - name: Check manifest version matches tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $version = (Get-Content manifest.json -Raw | ConvertFrom-Json).version
+          if ("v$version" -ne "${{ github.ref_name }}") { throw "manifest.json version $version does not match tag ${{ github.ref_name }}" }
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" bin/Release/net48/WizardsVaultGuide.bhm --title "Wizard's Vault Guide ${{ github.ref_name }}" --generate-notes

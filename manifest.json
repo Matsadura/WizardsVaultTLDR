@@ -3,7 +3,7 @@
   "name": "Wizard's Vault Guide",
   "namespace": "WizardsVaultGuide",
   "package": "WizardsVaultGuide.dll",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Shows your Wizard's Vault daily, weekly and special objectives with live progress, plus fast-completion tips and copyable waypoint links from the Guild Wars 2 Wiki.",
   "url": "https://wiki.guildwars2.com/wiki/Wizard%27s_Vault/Easy_objectives",
   "dependencies": {
