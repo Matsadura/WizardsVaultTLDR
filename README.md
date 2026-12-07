@@ -5,6 +5,7 @@ Shows your Guild Wars 2 Wizard's Vault objectives (Daily, Weekly, Special) with 
 ## Features
 
 - Corner icon toggles a resizable window with Daily / Weekly / Special tabs, a **Hide Claimed** toggle, **Refresh** and **Reload Wiki**.
+- Styled after the game: Blish HUD's standard window texture with Daily / Weekly / Special as side tabs (using the game's Wizard's Vault icons), game-style buttons, and the game's Astral Acclaim, waypoint and point-of-interest icons.
 - A meta banner on the Daily and Weekly tabs shows meta-chest progress, a status badge (Ready to Claim / Claimed) and the time until reset.
 - Objective cards show three states: in progress, completed (gold border with a "Claim in Vault" badge) and claimed (dimmed with a checkmark). Ready-to-claim objectives sort to the top.
 - Wiki tips appear under each objective in a table modelled on the wiki's: location on the left, notes on the right. Waypoints and points of interest show inline with a map marker and their `[&…]` code; click one to copy it. Objectives with more than three tips collapse behind a "Show N more tips" link.

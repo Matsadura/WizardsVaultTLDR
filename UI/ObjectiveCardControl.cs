@@ -31,6 +31,7 @@ namespace WizardsVaultGuide.UI {
         private const int CellPadY      = 6;
         private const int ColumnGap     = 12;
         private const int CollapsedTips = 3;
+        private const int AcclaimIcon   = 20;
 
         private readonly VaultObjective _objective;
         private readonly WikiGuideEntry _guide;
@@ -80,7 +81,7 @@ namespace WizardsVaultGuide.UI {
             _expanded  = expanded;
             _state     = objective.Claimed ? CardState.Claimed : objective.IsComplete ? CardState.Completed : CardState.InProgress;
             _counter   = $"{Math.Min(objective.ProgressCurrent, objective.ProgressComplete)} / {objective.ProgressComplete}";
-            _acclaim   = $"+{objective.Acclaim} AA";
+            _acclaim   = objective.Acclaim.ToString();
 
             _chatLinks = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var wp in _guide?.Waypoints ?? Enumerable.Empty<WikiWaypoint>()) {
@@ -112,9 +113,9 @@ namespace WizardsVaultGuide.UI {
 
             int innerW = Width - Pad * 2;
 
-            // Header, right side: "3 / 10  [+10 AA]" over a thin bar.
+            // Header, right side: "3 / 10   10 <acclaim icon>" over a thin bar.
             int counterW = (int)Math.Ceiling(Theme.Font14.MeasureString(_counter).Width);
-            _rightWidth  = Math.Max(RightMinW, counterW + 8 + Theme.PillWidth(Theme.Font12, _acclaim));
+            _rightWidth  = Math.Max(RightMinW, counterW + 12 + Theme.AmountWidth(Theme.Font14, _acclaim, AcclaimIcon));
 
             // Header, left side: wrapped title, then track / state badges.
             _titleLines = Theme.Wrap(Theme.Font16, _objective.DisplayTitle ?? _objective.Title ?? "", innerW - _rightWidth - 14);
@@ -310,10 +311,10 @@ namespace WizardsVaultGuide.UI {
             }
 
             // Right block: counter + acclaim pill, thin bar beneath.
-            var acclaimRect = spriteBatch.Pill(this, innerRight, Pad, 20, _acclaim, Theme.Font12,
-                                               Theme.Acclaim * 0.30f, Color.Lerp(Theme.Acclaim, Color.White, 0.6f), alignRight: true);
+            var acclaimRect = spriteBatch.AcclaimAmount(this, innerRight, Pad, AcclaimIcon, _acclaim, Theme.Font14,
+                                                  _state == CardState.Claimed ? Theme.TextMuted : Theme.TextPrimary, alignRight: true);
             spriteBatch.DrawStringOnCtrl(this, _counter, Theme.Font14,
-                                         new Rectangle(innerRight - _rightWidth, Pad, acclaimRect.X - (innerRight - _rightWidth) - 8, 20),
+                                         new Rectangle(innerRight - _rightWidth, Pad, acclaimRect.X - (innerRight - _rightWidth) - 12, AcclaimIcon),
                                          _state == CardState.Claimed ? Theme.TextMuted : Theme.TextPrimary,
                                          false, HorizontalAlignment.Right, VerticalAlignment.Middle);
 

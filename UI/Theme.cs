@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Blish_HUD;
+using Blish_HUD.Content;
 using Blish_HUD.Controls;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -29,7 +30,6 @@ namespace WizardsVaultGuide.UI {
         public static readonly Color GoldTint     = new Color(0xE6, 0xB8, 0x4C) * 0.07f;
         public static readonly Color ClaimedGreen = new Color(118, 158, 120);
         public static readonly Color ProgressBlue = new Color(84, 160, 226);
-        public static readonly Color Acclaim      = new Color(96, 132, 232);
         public static readonly Color Link         = new Color(120, 200, 230);
         public static readonly Color LinkCode     = new Color(120, 200, 230) * 0.60f;
         public static readonly Color RowStripe    = new Color(255, 255, 255) * 0.035f;
@@ -52,6 +52,25 @@ namespace WizardsVaultGuide.UI {
                 case "pvp": return "PvP";
                 case "wvw": return "WvW";
                 default:    return "PvE";
+            }
+        }
+
+        // Game textures, by asset id.
+        public static readonly AsyncTexture2D EmblemTexture   = AsyncTexture2D.FromAssetId(3594051); // Wizard's Vault
+        public static readonly AsyncTexture2D AcclaimTexture  = AsyncTexture2D.FromAssetId(3124964); // Astral Acclaim
+        public static readonly AsyncTexture2D WaypointTexture = AsyncTexture2D.FromAssetId(157353);
+        public static readonly AsyncTexture2D PoiTexture      = AsyncTexture2D.FromAssetId(97461);
+
+        // The game's achievement category icons for the Wizard's Vault.
+        private static readonly AsyncTexture2D DailyTexture   = AsyncTexture2D.FromAssetId(42684);
+        private static readonly AsyncTexture2D WeeklyTexture  = AsyncTexture2D.FromAssetId(602781);
+        private static readonly AsyncTexture2D SpecialTexture = AsyncTexture2D.FromAssetId(3124848); // The Wizard's Tower
+
+        public static AsyncTexture2D PeriodIcon(WizardsVaultGuide.Models.VaultPeriod period) {
+            switch (period) {
+                case WizardsVaultGuide.Models.VaultPeriod.Weekly:  return WeeklyTexture;
+                case WizardsVaultGuide.Models.VaultPeriod.Special: return SpecialTexture;
+                default:                                           return DailyTexture;
             }
         }
 
@@ -111,22 +130,28 @@ namespace WizardsVaultGuide.UI {
             }
         }
 
-        /// <summary>10x10 pixel diamond, like the in-game waypoint marker.</summary>
-        public static void WaypointIcon(this SpriteBatch sb, Control ctrl, int x, int y, bool hot) {
-            Color outer = hot ? new Color(140, 200, 255) : new Color(70, 140, 220);
-            Color inner = hot ? Color.White : new Color(200, 230, 255);
-            for (int r = 0; r < 10; r++) {
-                int half = r < 5 ? r + 1 : 10 - r;              // 1..5..1
-                sb.Fill(ctrl, new Rectangle(x + 5 - half, y + r, half * 2, 1), outer);
-                int innerHalf = half - 3;
-                if (innerHalf > 0) sb.Fill(ctrl, new Rectangle(x + 5 - innerHalf, y + r, innerHalf * 2, 1), inner);
-            }
-        }
+        /// <summary>The game's waypoint marker.</summary>
+        public static void WaypointIcon(this SpriteBatch sb, Control ctrl, Rectangle r, bool hot) =>
+            sb.DrawOnCtrl(ctrl, WaypointTexture, r, hot ? Color.White : Color.White * 0.9f);
 
-        /// <summary>10x10 square marker for points of interest.</summary>
-        public static void PoiIcon(this SpriteBatch sb, Control ctrl, int x, int y, bool hot) {
-            sb.Fill(ctrl, new Rectangle(x + 1, y + 1, 8, 8), hot ? new Color(255, 190, 110) : new Color(214, 140, 60));
-            sb.Fill(ctrl, new Rectangle(x + 3, y + 3, 4, 4), new Color(60, 36, 16));
+        /// <summary>The game's point-of-interest marker (its texture has a wide transparent margin, so draw it larger).</summary>
+        public static void PoiIcon(this SpriteBatch sb, Control ctrl, Rectangle r, bool hot) =>
+            sb.DrawOnCtrl(ctrl, PoiTexture, new Rectangle(r.X - r.Width / 2, r.Y - r.Height / 2, r.Width * 2, r.Height * 2),
+                          hot ? Color.White : Color.White * 0.9f);
+
+        public static int AmountWidth(BitmapFont font, string amount, int iconSize) =>
+            (int)Math.Ceiling(font.MeasureString(amount).Width) + 2 + iconSize;
+
+        /// <summary>A number followed by the Astral Acclaim icon, as the game shows rewards. Returns its bounds.</summary>
+        public static Rectangle AcclaimAmount(this SpriteBatch sb, Control ctrl, int x, int y, int height, string amount,
+                                        BitmapFont font, Color color, bool alignRight = false) {
+            int iconSize = height;
+            int w = AmountWidth(font, amount, iconSize);
+            var r = new Rectangle(alignRight ? x - w : x, y, w, height);
+            sb.DrawStringOnCtrl(ctrl, amount, font, new Rectangle(r.X, r.Y, w - iconSize - 2, height), color, false,
+                                HorizontalAlignment.Left, VerticalAlignment.Middle);
+            sb.DrawOnCtrl(ctrl, AcclaimTexture, new Rectangle(r.Right - iconSize, r.Y, iconSize, iconSize));
+            return r;
         }
 
         public static int PillWidth(BitmapFont font, string text, int padding = 8) =>

@@ -54,11 +54,23 @@ namespace WizardsVaultGuide.UI {
             // Footer: reward + reset countdown
             var footer = new Rectangle(Pad + 4, 54, bounds.Width - Pad * 2 - 4, 18);
             if (_data.MetaRewardAstral > 0) {
-                spriteBatch.DrawStringOnCtrl(this, $"Meta +{_data.MetaRewardAstral} AA  |  {AcclaimLeft()} AA left to earn", Theme.Font12, footer,
-                                             Theme.TextMuted, false, HorizontalAlignment.Left, VerticalAlignment.Middle);
+                // "Meta reward 450 (icon)   |   620 (icon) left to earn", with the game's Astral Acclaim icon.
+                int x = footer.X;
+                x = Text(spriteBatch, "Meta reward ", x, footer);
+                x = spriteBatch.AcclaimAmount(this, x, footer.Y, footer.Height, _data.MetaRewardAstral.ToString(), Theme.Font12, Theme.TextTip).Right;
+                x = Text(spriteBatch, "   |   ", x, footer);
+                x = spriteBatch.AcclaimAmount(this, x, footer.Y, footer.Height, AcclaimLeft().ToString(), Theme.Font12, Theme.TextTip).Right;
+                Text(spriteBatch, " left to earn", x, footer);
             }
             spriteBatch.DrawStringOnCtrl(this, "Resets in " + FormatRemaining(VaultApiService.NextResetUtc(_period) - DateTime.UtcNow),
                                          Theme.Font12, footer, Theme.TextMuted, false, HorizontalAlignment.Right, VerticalAlignment.Middle);
+        }
+
+        private int Text(SpriteBatch spriteBatch, string text, int x, Rectangle row) {
+            int w = (int)Math.Ceiling(Theme.Font12.MeasureString(text.Replace(' ', '_')).Width); // trailing spaces count
+            spriteBatch.DrawStringOnCtrl(this, text, Theme.Font12, new Rectangle(x, row.Y, w + 2, row.Height), Theme.TextMuted,
+                                         false, HorizontalAlignment.Left, VerticalAlignment.Middle);
+            return x + w;
         }
 
         /// <summary>Acclaim still on the table this period: unclaimed objectives plus the unclaimed meta reward.</summary>

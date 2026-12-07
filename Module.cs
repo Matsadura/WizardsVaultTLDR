@@ -45,7 +45,6 @@ namespace WizardsVaultGuide {
 
         private Texture2D        _icon;
         private Texture2D        _iconHover;
-        private Texture2D        _windowBackground;
         private CornerIcon       _cornerIcon;
         private VaultGuideWindow _window;
 
@@ -113,13 +112,12 @@ namespace WizardsVaultGuide {
 
             _icon      = ContentsManager.GetTexture("icon.png");
             _iconHover = ContentsManager.GetTexture("icon-hover.png");
-            _windowBackground = ContentsManager.GetTexture("window-bg.png");
 
             return Task.CompletedTask;
         }
 
         protected override void OnModuleLoaded(EventArgs e) {
-            _window = new VaultGuideWindow(_windowBackground, _icon, _vault, _wiki, _hideClaimed, _defaultTab) {
+            _window = new VaultGuideWindow(_vault, _wiki, _hideClaimed, _defaultTab) {
                 ObjectiveFilter = IsTrackShown
             };
 
@@ -220,7 +218,6 @@ namespace WizardsVaultGuide {
             _wiki?.Dispose();
             _icon?.Dispose();
             _iconHover?.Dispose();
-            _windowBackground?.Dispose();
         }
     }
 }

@@ -49,7 +49,7 @@ namespace WizardsVaultGuide.UI {
             public int         Width;
         }
 
-        private const int IconSize = 10;
+        private const int IconSize = 16;
 
         private static readonly Regex Marker = new Regex(@"\u0001(.)([^\u0002]*)\u0002", RegexOptions.Compiled);
 
@@ -177,10 +177,10 @@ namespace WizardsVaultGuide.UI {
                 bool hot = p.Link != null && p.Link == hovered;
                 switch (p.Kind) {
                     case PieceKind.WaypointIcon:
-                        sb.WaypointIcon(ctrl, p.Bounds.X, p.Bounds.Y, hot);
+                        sb.WaypointIcon(ctrl, new Rectangle(p.Bounds.X, p.Bounds.Y, IconSize, IconSize), hot);
                         break;
                     case PieceKind.PoiIcon:
-                        sb.PoiIcon(ctrl, p.Bounds.X, p.Bounds.Y, hot);
+                        sb.PoiIcon(ctrl, new Rectangle(p.Bounds.X, p.Bounds.Y, IconSize, IconSize), hot);
                         break;
                     default:
                         Color color = hot ? Color.White : p.Color;

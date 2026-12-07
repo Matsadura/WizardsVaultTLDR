@@ -17,7 +17,7 @@ namespace WizardsVaultGuide.UI {
     /// </summary>
     internal class MiniTrackerControl : Control {
 
-        private const int Pad = 8, RowHeight = 22, TrackerWidth = 200, DragThreshold = 4;
+        private const int Pad = 8, RowHeight = 22, TrackerWidth = 220, DragThreshold = 4;
 
         private static readonly VaultPeriod[] Periods = { VaultPeriod.Daily, VaultPeriod.Weekly };
 
@@ -96,7 +96,8 @@ namespace WizardsVaultGuide.UI {
         }
 
         private void PaintRow(SpriteBatch spriteBatch, VaultPeriod period, int y) {
-            var label = new Rectangle(Pad, y, 56, RowHeight);
+            spriteBatch.DrawOnCtrl(this, Theme.PeriodIcon(period), new Rectangle(Pad - 2, y + 1, RowHeight - 2, RowHeight - 2));
+            var label = new Rectangle(Pad + RowHeight, y, 56, RowHeight);
             spriteBatch.DrawStringOnCtrl(this, period.ToString(), Theme.Font14, label, Theme.TextTip,
                                          false, HorizontalAlignment.Left, VerticalAlignment.Middle);
 
