@@ -12,7 +12,7 @@ Shows your Guild Wars 2 Wizard's Vault objectives (Daily, Weekly, Special) with 
 
 ## Build
 
-Requires the .NET SDK (any recent version) and the .NET Framework 4.8 targeting pack.
+Requires the .NET SDK (any recent version) and the .NET Framework 4.8 targeting pack. Builds against Blish HUD 1.3.0 (latest) and its bundled Gw2Sharp 1.7.4; the module requires Blish HUD 1.3.0 or newer.
 
 ```powershell
 dotnet build -c Release

@@ -7,7 +7,7 @@
   "description": "Shows your Wizard's Vault daily, weekly and special objectives with live progress, plus fast-completion tips and copyable waypoint links from the Guild Wars 2 Wiki.",
   "url": "https://wiki.guildwars2.com/wiki/Wizard%27s_Vault/Easy_objectives",
   "dependencies": {
-    "bh.blishhud": ">=1.2.0"
+    "bh.blishhud": ">=1.3.0"
   },
   "api_permissions": {
     "account": {

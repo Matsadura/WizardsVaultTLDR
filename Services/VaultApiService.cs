@@ -52,6 +52,8 @@ namespace WizardsVaultGuide.Services {
             _statePath  = Path.Combine(stateDirectory, StateFile);
             _http       = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
             _http.DefaultRequestHeaders.UserAgent.ParseAdd($"WizardsVaultGuide/{moduleVersion} (Blish HUD module)");
+            // Always ask for the newest GW2 API response schema.
+            _http.DefaultRequestHeaders.Add("X-Schema-Version", "latest");
 
             _snapshots = Enum.GetValues(typeof(VaultPeriod)).Cast<VaultPeriod>()
                              .ToDictionary(p => p, p => new VaultSnapshot { Period = p });
