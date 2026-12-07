@@ -29,7 +29,8 @@ namespace WizardsVaultGuide.Services {
 
         private static readonly Logger Logger = Logger.GetLogger<VaultApiService>();
 
-        private const string BaseUrl   = "https://api.guildwars2.com/v2/account/wizardsvault/";
+        private const string BaseUrl       = "https://api.guildwars2.com/v2/account/wizardsvault/";
+        private const string ObjectivesUrl = "https://api.guildwars2.com/v2/wizardsvault/objectives?ids=all&lang=";
         private const string StateFile = "vault_state.json";
 
         public static readonly TokenPermission[] RequiredPermissions = { TokenPermission.Account, TokenPermission.Progression };
@@ -40,6 +41,10 @@ namespace WizardsVaultGuide.Services {
         private readonly SemaphoreSlim _refreshLock = new SemaphoreSlim(1, 1);
         private readonly Dictionary<VaultPeriod, VaultSnapshot> _snapshots;
         private Dictionary<VaultPeriod, PeriodMarker> _markers;
+
+        // Objective titles in the player's language, keyed by id (the account endpoints are fetched in English).
+        private Dictionary<int, string> _localTitles = new Dictionary<int, string>();
+        private string                  _localTitlesLang;
 
         /// <summary>Raised (possibly off the UI thread) after every refresh.</summary>
         public event EventHandler SnapshotsUpdated;
@@ -98,6 +103,8 @@ namespace WizardsVaultGuide.Services {
                     _snapshots[periods[i]] = results[i];
                 }
 
+                await ApplyLocalTitlesAsync().ConfigureAwait(false);
+
                 LastRefresh = DateTime.Now;
                 WriteMarkers();
             } catch (Exception ex) {
@@ -136,11 +143,45 @@ namespace WizardsVaultGuide.Services {
             return null;
         }
 
+        /// <summary>Sets <see cref="VaultObjective.DisplayTitle"/> in the player's Blish HUD language.</summary>
+        private async Task ApplyLocalTitlesAsync() {
+            var objectives = _snapshots.Values.Where(s => s.Data != null).SelectMany(s => s.Data.Objectives).ToList();
+            string lang = LanguageCode();
+
+            if (lang != "en" && (_localTitlesLang != lang || objectives.Any(o => !_localTitles.ContainsKey(o.Id)))) {
+                try {
+                    string body = await _http.GetStringAsync(ObjectivesUrl + lang).ConfigureAwait(false);
+                    _localTitles = JArray.Parse(body)
+                        .Where(t => t["id"] != null && t["title"] != null)
+                        .GroupBy(t => (int)t["id"])
+                        .ToDictionary(g => g.Key, g => (string)g.First()["title"]);
+                    _localTitlesLang = lang;
+                } catch (Exception ex) {
+                    Logger.Warn(ex, $"Could not load Wizard's Vault titles for language '{lang}'; showing English.");
+                }
+            }
+
+            foreach (var o in objectives) {
+                o.DisplayTitle = lang != "en" && _localTitlesLang == lang && _localTitles.TryGetValue(o.Id, out string t) ? t : o.Title;
+            }
+        }
+
+        private static string LanguageCode() {
+            switch (GameService.Overlay.UserLocale.Value) {
+                case Gw2Sharp.WebApi.Locale.German:  return "de";
+                case Gw2Sharp.WebApi.Locale.French:  return "fr";
+                case Gw2Sharp.WebApi.Locale.Spanish: return "es";
+                case Gw2Sharp.WebApi.Locale.Korean:  return "ko";
+                case Gw2Sharp.WebApi.Locale.Chinese: return "zh";
+                default:                             return "en";
+            }
+        }
+
         private async Task<VaultSnapshot> FetchAsync(VaultPeriod period, string token) {
             var snapshot = new VaultSnapshot { Period = period, UpdatedAt = DateTime.Now };
 
             try {
-                using (var request = new HttpRequestMessage(HttpMethod.Get, BaseUrl + period.ToString().ToLowerInvariant())) {
+                using (var request = new HttpRequestMessage(HttpMethod.Get, BaseUrl + period.ToString().ToLowerInvariant() + "?lang=en")) {
                     request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
                     using (var response = await _http.SendAsync(request).ConfigureAwait(false)) {

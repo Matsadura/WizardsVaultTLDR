@@ -83,6 +83,7 @@ namespace WizardsVaultGuide {
             _cornerIcon.Menu = menu;
 
             GameService.Gw2Mumble.CurrentMap.MapChanged += OnMapChanged;
+            GameService.Overlay.UserLocale.SettingChanged += OnLocaleChanged;
 
             // Neither download blocks module loading.
             _ = _wiki.LoadAsync();
@@ -94,6 +95,10 @@ namespace WizardsVaultGuide {
         private void OnMapChanged(object sender, ValueEventArgs<int> e) {
             // A map load is what makes the API serve post-reset objectives, so refresh shortly after.
             _mapRefreshDue = DateTime.UtcNow + MapChangeDelay;
+        }
+
+        private void OnLocaleChanged(object sender, ValueChangedEventArgs<Gw2Sharp.WebApi.Locale> e) {
+            _ = _vault.RefreshAsync(); // re-fetches objective titles in the new language
         }
 
         protected override void Update(GameTime gameTime) {
@@ -113,6 +118,7 @@ namespace WizardsVaultGuide {
 
         protected override void Unload() {
             GameService.Gw2Mumble.CurrentMap.MapChanged -= OnMapChanged;
+            GameService.Overlay.UserLocale.SettingChanged -= OnLocaleChanged;
 
             _cornerIcon?.Menu?.Dispose();
             _cornerIcon?.Dispose();

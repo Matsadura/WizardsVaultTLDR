@@ -21,6 +21,9 @@ namespace WizardsVaultGuide.Models {
         [JsonProperty("claimed")]          public bool   Claimed          { get; set; }
 
         [JsonIgnore] public bool IsComplete => ProgressComplete > 0 && ProgressCurrent >= ProgressComplete;
+
+        /// <summary>Title in the player's Blish HUD language; <see cref="Title"/> stays English for wiki matching.</summary>
+        [JsonIgnore] public string DisplayTitle { get; set; }
     }
 
     /// <summary>Raw response body of a Wizard's Vault account endpoint.</summary>

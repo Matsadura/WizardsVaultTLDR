@@ -93,7 +93,7 @@ namespace WizardsVaultGuide.UI {
             _rightWidth  = Math.Max(RightMinW, counterW + 8 + Theme.PillWidth(Theme.Font12, _acclaim));
 
             // Header, left side: wrapped title, then track / state badges.
-            _titleLines = Theme.Wrap(Theme.Font16, _objective.Title ?? "", innerW - _rightWidth - 14);
+            _titleLines = Theme.Wrap(Theme.Font16, _objective.DisplayTitle ?? _objective.Title ?? "", innerW - _rightWidth - 14);
             if (_titleLines.Count == 0) _titleLines.Add("");
             _badgeY = Pad + _titleLines.Count * Theme.Font16.LineHeight + 6;
             int headerBottom = Math.Max(_badgeY + BadgeHeight, Pad + 24 + BarHeight);
