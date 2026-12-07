@@ -133,8 +133,8 @@ namespace WizardsVaultGuide.Services {
 
         private static WikiTip BuildTip(string rawLocation, string rawNotes) {
             var tip = new WikiTip {
-                Location = Clean(rawLocation),
-                Text     = Clean(rawNotes)
+                Location = Clean(rawLocation, keepPlaceLinks: true),
+                Text     = Clean(rawNotes, keepPlaceLinks: true)
             };
 
             foreach (string raw in new[] { rawLocation, rawNotes }) {
@@ -192,7 +192,29 @@ namespace WizardsVaultGuide.Services {
         // ------------------------------------------------------------------ markup cleaning
 
         /// <summary>Turns wikitext into plain readable text.</summary>
-        public static string Clean(string wikitext) {
+        // Inline link markers kept in tip text: MarkStart + kind + payload + MarkEnd.
+        public const char MarkStart = '\u0001', MarkEnd = '\u0002';
+        public const char KindWaypoint = 'W', KindPoi = 'P', KindChatLink = 'C';
+
+        private static readonly Regex MarkerRegex = new Regex(@"\u0001(.)([^\u0002]*)\u0002", RegexOptions.Compiled);
+
+        public static string Mark(char kind, string payload) => MarkStart + kind.ToString() + payload + MarkEnd;
+
+        /// <summary>Replaces inline link markers with their plain display text.</summary>
+        public static string StripMarkers(string s) =>
+            string.IsNullOrEmpty(s) ? s ?? "" : MarkerRegex.Replace(s, m => DisplayName(m.Groups[1].Value[0], m.Groups[2].Value));
+
+        /// <summary>What a marker shows: the place name, "Waypoint" for numeric ids, or the chat link itself.</summary>
+        public static string DisplayName(char kind, string payload) =>
+            kind == KindChatLink ? payload
+          : int.TryParse(payload, out _) ? (kind == KindPoi ? "Point of interest" : "Waypoint")
+          : payload;
+
+        /// <summary>
+        /// Turns wikitext into plain readable text. With <paramref name="keepPlaceLinks"/>, waypoints, points of
+        /// interest and literal chat links stay in the text as markers (see <see cref="Mark"/>) so the UI can make them clickable.
+        /// </summary>
+        public static string Clean(string wikitext, bool keepPlaceLinks = false) {
             if (string.IsNullOrEmpty(wikitext)) return "";
 
             string s = RefTag.Replace(wikitext, "");
@@ -206,7 +228,7 @@ namespace WizardsVaultGuide.Services {
 
             // Templates, innermost first.
             for (int guard = 0; guard < 10 && s.Contains("{{"); guard++) {
-                string next = InnerTemplate.Replace(s, m => TemplateToText(m.Groups[1].Value));
+                string next = InnerTemplate.Replace(s, m => TemplateToText(m.Groups[1].Value, keepPlaceLinks));
                 if (next == s) break;
                 s = next;
             }
@@ -222,10 +244,11 @@ namespace WizardsVaultGuide.Services {
             s = Regex.Replace(s, @" *\n *", "\n");
             s = BlankLines.Replace(s, "\n");
             s = Regex.Replace(s, @"\s+([.,;:!?])", "$1");
+            if (keepPlaceLinks) s = ChatLinkRegex.Replace(s, m => Mark(KindChatLink, m.Value));
             return s.Trim();
         }
 
-        private static string TemplateToText(string inner) {
+        private static string TemplateToText(string inner, bool keepPlaceLinks) {
             var parts = inner.Split('|').Select(p => p.Trim()).ToList();
             string name = parts[0].ToLowerInvariant();
             var args = parts.Skip(1).Where(a => !a.Contains("=")).ToList();
@@ -237,12 +260,16 @@ namespace WizardsVaultGuide.Services {
                     return args.Count > 0 && long.TryParse(args[0], out long copper) ? FormatCoin(copper) : "";
                 case "karma":
                     return args.Count > 0 ? args[0] + " karma" : "karma";
-                case "effect":
-                case "event":
-                case "heart":
                 case "waypoint":
                 case "point of interest":
                 case "poi":
+                    if (keepPlaceLinks && args.Count > 0 && args[0].Length > 0) {
+                        return Mark(name == "waypoint" ? KindWaypoint : KindPoi, WebUtility.HtmlDecode(args[0]).Trim());
+                    }
+                    return args.Count > 0 ? Disambiguation.Replace(args[0], "") : "";
+                case "effect":
+                case "event":
+                case "heart":
                     return args.Count > 0 ? Disambiguation.Replace(args[0], "") : "";
             }
 
