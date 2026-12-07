@@ -136,19 +136,9 @@ namespace WizardsVaultGuide.Services {
         /// via reflection: first Gw2Sharp's client, then Blish HUD's managed connection.
         /// </summary>
         private string ReadSubtoken() {
-            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
             try {
-                object client = _apiManager.Gw2ApiClient?.V2;
-                for (var type = client?.GetType(); type != null; type = type.BaseType) {
-                    if (type.GetProperty("Connection", flags)?.GetValue(client) is Gw2Sharp.IConnection connection) {
-                        return connection.AccessToken;
-                    }
-                }
-
-                var managed = typeof(Gw2ApiManager).GetField("_connection", flags)?.GetValue(_apiManager);
-                if (managed?.GetType().GetProperty("Connection", flags)?.GetValue(managed) is Gw2Sharp.IConnection blishConnection) {
-                    return blishConnection.AccessToken;
-                }
+                string token = TokenAccess.FromClient(_apiManager.Gw2ApiClient?.V2) ?? TokenAccess.FromApiManager(_apiManager);
+                if (!string.IsNullOrEmpty(token)) return token;
             } catch (Exception ex) {
                 Logger.Warn(ex, "Could not read the module's API subtoken.");
             }

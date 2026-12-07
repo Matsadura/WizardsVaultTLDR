@@ -1,0 +1,65 @@
+Excerpt of https://wiki.guildwars2.com/wiki/Wizard%27s_Vault/Easy_objectives (GW2 Wiki, CC BY-NC-SA 3.0), trimmed for parser tests.
+
+{{otheruses redirect|ED|the primordial beings|Elder Dragon}}
+{{otheruses|the [[Wizard's Vault]] guide|the guide for the historical achievement|Daily/easy dailies}}
+{{slash wiki|ed|ezd|eo}}
+A page for an overview of easy dailies and weeklies for [[Wizard's Vault]]. The entries are in alphabetical order, ignoring numbers.
+
+{{outdated|Archive old tasks that no longer exist, add more options for different expansions}}
+== Daily ==
+{| {{STDT|pve}}
+! Daily !! Waypoint !! Notes
+|- class="line-top"
+| rowspan="6" style="border-right-style:hidden;" | Break 1 Enemy's [[Defiance Bar]] || {{waypoint|Combat Training Waypoint}} || Enter the PvP lobby and attack [[Elite Target Golem - Heavy]]. Use [[Siege Turtle]] or [[Warclaw]] if you have it.
+|-
+| {{waypoint|Aerodrome Waypoint}} || [[Special Forces Training Area]] - Adjust the golem settings to add a weak defiance bar and spawn/update the golem. Use [[Siege Turtle]] or [[Warclaw]] if you have it.
+|-
+| {{waypoint|Monastery Waypoint}} || A short distance South-East from it, at Seitung Province's Training Grounds area, is the "Defeat Training Mech" Hero Point challenge; The Mech has a Defiance Bar.
+|-
+| {{waypoint|Chak Hollow Waypoint}} || Just south of {{point of interest|Endurance Crash Site}} you can find a number of [[Rolling Devil|Rolling Devils]].
+|-
+| {{waypoint|Northwatch Waypoint}} || [[Arrowhead Hatchling]]s throughout the [[Arrowhead Vale]] area have extremely weak defiance bars. Convenient access if you have the [[Gilded Hollow]] guildhall.
+|-
+| Use {{item icon|Armistice Bastion Pass}} || Past the arena, directly north of {{waypoint|Gladiator Pits Waypoint}} is a [[Champion Target Golem—Keep Lord]]
+|- class="line-top"
+| rowspan="3" style="border-right-style:hidden;" | Catch 5 [[Fish (consumable)|Fish]] || {{waypoint|Village Waypoint}} || Anywhere in open water in [[Seitung Province]].
+|-
+| {{point of interest|Danika's Respite}} || [[Deep Fishing Hole]] in [[Arborstone]]
+|-
+| || Inside the [[homestead]].
+|- class="line-top"
+| rowspan="5" style="border-right-style:hidden;" | Complete 3 Events || || [[Meta event]]s tend to have many events of relatively short length.
+|-
+| {{waypoint|Camp Resolve Waypoint}} || [[RIBA]]-farming [[The Silverwastes]] lets the player tag many events in a short time.
+|-
+| || Opening the chest at the end of a [[jumping puzzle]] or some [[mini-dungeon]]s will award 1 event. Parking a character at the end of a jumping puzzle is an easy event each day.
+The jumping puzzle in [[Mistlock Observatory]] does not award an event, nor does [[Weyandt's Revenge]].
+
+Easy to reach chests (with a Skyscale with Bond of Faith) are for example [[Windy Cave Treasure]], [[Pig Iron Quarry]], [[Shattered Ice Ruins]], [[Crimson Plateau]] and [[Professor Portmatt's Lab]].
+|-
+| {{waypoint|Monastery Waypoint}} || [[Training Grounds (Seitung Province)]], [[Defeat Training Mech]] hero challenge 3 times in a row.
+|-
+| {{waypoint|Arborstone Waypoint}} || {{event|Defeat the Kestrel master, Tsuko Talonedge}} hero challenge in Arborstone 3 times in a row.
+|- class="line-top"
+| rowspan="2" style="border-right-style:hidden;" | Complete 1 Event in [[Cantha]] || {{waypoint|Arborstone Waypoint}} || {{event|Defeat the Kestrel master, Tsuko Talonedge}} hero challenge in Arborstone
+|-
+| {{waypoint|Garden Heights Waypoint}} || {{event|Spar with Xunlai Jade's guard mechs}} started at [[Training Mech Console]]. Requires a Jade Bot.
+|}
+
+== Weekly ==
+{| {{STDT|pve}}
+! Weekly !! Waypoint !! Notes
+|-
+| rowspan="2" style="border-right-style:hidden;" | Complete 1 [[Fractal]] in the Fractal of the Mists || {{waypoint|Fort Marriner Waypoint}} || Whichever Tier 1 fractal you can quickly find a group for in [[LFG]]. Quickplay is usually faster than LFG and limits the fractal count to one.
+|-
+| Use {{item icon|Mistlock Sanctuary Passkey}} || 
+|- class="line-top"
+| rowspan="8" style="border-right-style:hidden;" | Complete 10 Events || || [[Meta event]]s tend to have many events of relatively short length.
+|-
+| || [[RIBA]]-farming [[The Silverwastes]] lets the player tag many events in a short time.
+|}
+
+=== Historical ===
+{| {{STDT|pve}}
+| Old Objective || {{waypoint|Old Waypoint}} || Should be ignored
+|}
