@@ -39,6 +39,7 @@ namespace WizardsVaultGuide {
         private SettingEntry<bool>        _showPvp;
         private SettingEntry<bool>        _showWvw;
         private SettingEntry<bool>        _showTracker;
+        private SettingEntry<bool>        _showCornerIcon;
         private SettingEntry<Point>       _trackerPosition;
         private MiniTrackerControl        _tracker;
 
@@ -54,9 +55,6 @@ namespace WizardsVaultGuide {
         private double    _msSinceRefresh;
         private DateTime? _mapRefreshDue;
         private DateTime  _nextResetUtc;
-
-        // Handlers attached to settings, which outlive the module's controls.
-        private readonly List<Action> _unsubscribe = new List<Action>();
 
         [ImportingConstructor]
         public WizardsVaultGuideModule([Import("ModuleParameters")] ModuleParameters moduleParameters) : base(moduleParameters) { }
@@ -81,6 +79,10 @@ namespace WizardsVaultGuide {
                 () => "Show mini tracker",
                 () => "Small on-screen readout of daily / weekly progress. Drag it to move it; click it to open the window.");
 
+            _showCornerIcon = settings.DefineSetting("ShowCornerIcon", true,
+                () => "Show corner icon",
+                () => "Show the Wizard's Vault Guide icon at the top left of the screen. Without it, open the window with the key binding or the mini tracker.");
+
             // Not shown in the settings panel.
             var internalSettings = settings.AddSubCollection("Internal");
             _trackerPosition = internalSettings.DefineSetting("MiniTrackerPosition", new Point(260, 120));
@@ -98,8 +100,8 @@ namespace WizardsVaultGuide {
 
         private void OnToggleKeyActivated(object sender, EventArgs e) => _window?.ToggleWindow();
 
-        private void OnShowTrackerChanged(object sender, ValueChangedEventArgs<bool> e) {
-            if (_tracker != null) _tracker.Visible = e.NewValue;
+        private void OnShowCornerIconChanged(object sender, ValueChangedEventArgs<bool> e) {
+            if (_cornerIcon != null) _cornerIcon.Visible = e.NewValue;
         }
 
         protected override Task LoadAsync() {
@@ -126,28 +128,16 @@ namespace WizardsVaultGuide {
             };
             _cornerIcon.Click += (s, args) => _window.ToggleWindow();
 
-            var menu = new ContextMenuStrip();
-            menu.AddMenuItem("Refresh Wizard's Vault").Click += (s, args) => _ = _vault.RefreshAsync();
-            menu.AddMenuItem("Reload Wiki").Click            += (s, args) => _ = _wiki.LoadAsync(forceRefresh: true);
-            foreach (var (label, setting) in new[] { ("Show PvE", _showPve), ("Show PvP", _showPvp), ("Show WvW", _showWvw) }) {
-                var item = menu.AddMenuItem(label);
-                item.CanCheck = true;
-                item.Checked  = setting.Value;
-                item.CheckedChanged += (s, args) => setting.Value = args.Checked;
-                EventHandler<ValueChangedEventArgs<bool>> syncItem = (s, args) => item.Checked = args.NewValue;
-                setting.SettingChanged += syncItem;
-                setting.SettingChanged += OnTrackFilterChanged;
-                _unsubscribe.Add(() => setting.SettingChanged -= syncItem);
-            }
-            _cornerIcon.Menu = menu;
+            _cornerIcon.Visible = _showCornerIcon.Value;
+            _showCornerIcon.SettingChanged += OnShowCornerIconChanged;
+            foreach (var setting in new[] { _showPve, _showPvp, _showWvw }) setting.SettingChanged += OnTrackFilterChanged;
 
             GameService.Gw2Mumble.CurrentMap.MapChanged += OnMapChanged;
             GameService.Overlay.UserLocale.SettingChanged += OnLocaleChanged;
             _vault.BecameClaimable += OnBecameClaimable;
 
-            _tracker = new MiniTrackerControl(_vault, _trackerPosition) { Visible = _showTracker.Value };
+            _tracker = new MiniTrackerControl(_vault, _trackerPosition) { Visible = false }; // shown by Update
             _tracker.Activated += (s, args) => _window.ToggleWindow();
-            _showTracker.SettingChanged += OnShowTrackerChanged;
             _toggleKey.Value.Enabled    = true;
             _toggleKey.Value.Activated += OnToggleKeyActivated;
             _nextResetUtc = NextResetUtc();
@@ -187,6 +177,13 @@ namespace WizardsVaultGuide {
         }
 
         protected override void Update(GameTime gameTime) {
+            // Screen controls hide on character select, loading screens and the world map.
+            if (_tracker != null) {
+                _tracker.Visible = _showTracker.Value
+                                && GameService.GameIntegration.Gw2Instance.IsInGame
+                                && !GameService.Gw2Mumble.UI.IsMapOpen;
+            }
+
             _msSinceRefresh += gameTime.ElapsedGameTime.TotalMilliseconds;
 
             bool mapRefresh   = _mapRefreshDue != null && DateTime.UtcNow >= _mapRefreshDue.Value;
@@ -207,7 +204,7 @@ namespace WizardsVaultGuide {
             GameService.Gw2Mumble.CurrentMap.MapChanged -= OnMapChanged;
             GameService.Overlay.UserLocale.SettingChanged -= OnLocaleChanged;
             if (_vault != null) _vault.BecameClaimable -= OnBecameClaimable;
-            if (_showTracker != null) _showTracker.SettingChanged -= OnShowTrackerChanged;
+            if (_showCornerIcon != null) _showCornerIcon.SettingChanged -= OnShowCornerIconChanged;
             _tracker?.Dispose();
             if (_toggleKey != null) {
                 _toggleKey.Value.Activated -= OnToggleKeyActivated;
@@ -216,10 +213,7 @@ namespace WizardsVaultGuide {
             foreach (var setting in new[] { _showPve, _showPvp, _showWvw }) {
                 if (setting != null) setting.SettingChanged -= OnTrackFilterChanged;
             }
-            foreach (var undo in _unsubscribe) undo();
-            _unsubscribe.Clear();
 
-            _cornerIcon?.Menu?.Dispose();
             _cornerIcon?.Dispose();
             _window?.Dispose();
             _vault?.Dispose();

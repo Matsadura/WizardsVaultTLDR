@@ -4,7 +4,7 @@ Shows your Guild Wars 2 Wizard's Vault objectives (Daily, Weekly, Special) with 
 
 ## Features
 
-- Corner icon toggles a resizable window with Daily / Weekly / Special tabs, a **Hide Claimed** toggle, **Refresh** and **Reload Wiki**. The icon's right-click menu has the same two actions.
+- Corner icon toggles a resizable window with Daily / Weekly / Special tabs, a **Hide Claimed** toggle, **Refresh** and **Reload Wiki**.
 - A meta banner on the Daily and Weekly tabs shows meta-chest progress, a status badge (Ready to Claim / Claimed) and the time until reset.
 - Objective cards show three states: in progress, completed (gold border with a "Claim in Vault" badge) and claimed (dimmed with a checkmark). Ready-to-claim objectives sort to the top.
 - Wiki tips appear under each objective in a table modelled on the wiki's: location on the left, notes on the right. Waypoints and points of interest show inline with a map marker and their `[&…]` code; click one to copy it. Objectives with more than three tips collapse behind a "Show N more tips" link.
@@ -13,9 +13,10 @@ Shows your Guild Wars 2 Wizard's Vault objectives (Daily, Weekly, Special) with 
 - When no wiki entry matches exactly, tips are borrowed from a narrower objective whose title words all appear in this one, labelled "Tips from a similar objective".
 - Tips on your current map are listed first and marked, and in-progress objectives with such tips sort near the top ("On this map" badge).
 - A notification appears when objectives become ready to claim (toggle in settings).
-- Settings: a keybind to toggle the window (unset by default), PvE / PvP / WvW track filters (also in the corner icon's menu), and an optional draggable mini tracker showing daily and weekly progress.
+- Settings: a keybind to toggle the window (unset by default), PvE / PvP / WvW track filters, an option to hide the corner icon, and an optional draggable mini tracker showing daily and weekly progress. The tracker hides on loading screens, character select and the world map.
 - The status line shows your Astral Acclaim balance when the optional **wallet** API permission is granted. The meta banner shows how much Acclaim is left to earn.
 - Right-click an objective to open its section on the wiki (or a wiki search when there are no tips).
+- Follows Blish HUD's [module guidelines](https://blishhud.com/docs/modules/module-citizen/ensuring-stability): failures are caught and logged as warnings, and if a firewall or anti-virus blocks a web request or file write, Blish HUD's own notice tells the user.
 
 ## Build
 
