@@ -70,6 +70,7 @@ namespace WizardsVaultGuide.Services {
                 } catch (Exception ex) {
                     // Keep whatever (possibly expired) cache we already have.
                     LastError = "Could not reach the GW2 Wiki: " + ex.Message;
+                    Contingencies.CheckHttp(ex, "download Wizard's Vault tips from the GW2 Wiki");
                     Logger.Warn(ex, "Failed to download the Wizard's Vault guide from the wiki.");
                 }
             } finally {
@@ -164,6 +165,7 @@ namespace WizardsVaultGuide.Services {
                     }
                 } catch (Exception ex) {
                     // A failed batch only costs us some chat links; tips still work.
+                    Contingencies.CheckHttp(ex, "look up waypoints on the GW2 Wiki");
                     Logger.Warn(ex, "Wiki place lookup failed.");
                 }
             }
@@ -179,6 +181,7 @@ namespace WizardsVaultGuide.Services {
                 cache = JsonConvert.DeserializeObject<WikiGuideCache>(File.ReadAllText(_cachePath));
                 return cache != null && cache.SchemaVersion == SchemaVersion && cache.Entries.Count > 0;
             } catch (Exception ex) {
+                Contingencies.CheckFile(ex, _cachePath, "read the cached Wizard's Vault tips");
                 Logger.Warn(ex, "Ignoring unreadable wiki guide cache.");
                 return false;
             }
@@ -191,6 +194,7 @@ namespace WizardsVaultGuide.Services {
                 if (File.Exists(_cachePath)) File.Delete(_cachePath);
                 File.Move(tmp, _cachePath);
             } catch (Exception ex) {
+                Contingencies.CheckFile(ex, _cachePath, "save the Wizard's Vault tips cache");
                 Logger.Warn(ex, "Failed to write wiki guide cache.");
             }
         }

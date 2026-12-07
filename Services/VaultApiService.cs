@@ -161,6 +161,7 @@ namespace WizardsVaultGuide.Services {
                         .ToDictionary(g => g.Key, g => (string)g.First()["title"]);
                     _localTitlesLang = lang;
                 } catch (Exception ex) {
+                    Contingencies.CheckHttp(ex, "load Wizard's Vault objective titles");
                     Logger.Warn(ex, $"Could not load Wizard's Vault titles for language '{lang}'; showing English.");
                 }
             }
@@ -183,6 +184,7 @@ namespace WizardsVaultGuide.Services {
                     }
                 }
             } catch (Exception ex) {
+                Contingencies.CheckHttp(ex, "load your Astral Acclaim balance");
                 Logger.Debug(ex, "Failed to fetch wallet.");
                 return null;
             }
@@ -248,6 +250,7 @@ namespace WizardsVaultGuide.Services {
                     }
                 }
             } catch (Exception ex) {
+                Contingencies.CheckHttp(ex, "load your Wizard's Vault progress");
                 Logger.Debug(ex, $"Failed to fetch Wizard's Vault {period}.");
                 snapshot.State   = VaultLoadState.Error;
                 snapshot.Message = ex is TaskCanceledException ? "The GW2 API timed out." : ex.Message;
@@ -311,6 +314,7 @@ namespace WizardsVaultGuide.Services {
                         ?? new Dictionary<VaultPeriod, PeriodMarker>();
                 }
             } catch (Exception ex) {
+                Contingencies.CheckFile(ex, _statePath, "read the Wizard's Vault Guide state file");
                 Logger.Warn(ex, "Ignoring unreadable vault state file.");
             }
             return new Dictionary<VaultPeriod, PeriodMarker>();
@@ -320,6 +324,7 @@ namespace WizardsVaultGuide.Services {
             try {
                 File.WriteAllText(_statePath, JsonConvert.SerializeObject(_markers, Formatting.Indented));
             } catch (Exception ex) {
+                Contingencies.CheckFile(ex, _statePath, "save the Wizard's Vault Guide state file");
                 Logger.Warn(ex, "Failed to save vault state.");
             }
         }
