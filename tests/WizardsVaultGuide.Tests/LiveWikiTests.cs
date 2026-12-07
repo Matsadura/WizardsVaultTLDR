@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using WizardsVaultGuide.Models;
 using WizardsVaultGuide.Services;
@@ -17,13 +18,12 @@ namespace WizardsVaultGuide.Tests {
     public class LiveWikiTests {
 
         [Fact]
-        public void Live_page_still_parses() {
+        public async Task Live_page_still_parses() {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             using (var http = new HttpClient()) {
                 http.DefaultRequestHeaders.UserAgent.ParseAdd("WizardsVaultGuide-tests (Blish HUD module CI)");
-                string json = http.GetStringAsync("https://wiki.guildwars2.com/api.php?action=query&prop=revisions&rvprop=content"
-                                                + "&rvslots=main&format=json&titles=" + Uri.EscapeDataString("Wizard's Vault/Easy objectives"))
-                                  .GetAwaiter().GetResult();
+                string json = await http.GetStringAsync("https://wiki.guildwars2.com/api.php?action=query&prop=revisions&rvprop=content"
+                                                + "&rvslots=main&format=json&titles=" + Uri.EscapeDataString("Wizard's Vault/Easy objectives"));
 
                 string wikitext = JObject.Parse(json).SelectToken("query.pages")?.Children<JProperty>().First().Value
                                          .SelectToken("revisions[0].slots.main['*']")?.ToString();
