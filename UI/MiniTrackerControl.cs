@@ -40,6 +40,8 @@ namespace WizardsVaultGuide.UI {
             Location         = position.Value;
             BasicTooltipText = "Wizard's Vault Guide\nClick to open - drag to move";
             ZIndex           = Screen.MENUUI_BASEINDEX;
+
+            GameService.Input.Mouse.LeftMouseButtonReleased += OnGlobalLeftReleased;
         }
 
         // ------------------------------------------------------------------ dragging
@@ -51,25 +53,24 @@ namespace WizardsVaultGuide.UI {
             _dragged    = false;
         }
 
-        protected override void OnLeftMouseButtonReleased(MouseEventArgs e) {
-            base.OnLeftMouseButtonReleased(e);
+        // Blish HUD's own windows end drags on the global release event: the raw button state isn't
+        // reliable while the game has focus, and the button can be released outside the control.
+        private void OnGlobalLeftReleased(object sender, MouseEventArgs e) {
             if (_dragOffset == null) return;
             _dragOffset = null;
 
             if (_dragged) _position.Value = Location;
-            else          Activated?.Invoke(this, EventArgs.Empty);
+            else if (MouseOver) Activated?.Invoke(this, EventArgs.Empty);
+        }
+
+        protected override void DisposeControl() {
+            GameService.Input.Mouse.LeftMouseButtonReleased -= OnGlobalLeftReleased;
+            base.DisposeControl();
         }
 
         public override void DoUpdate(GameTime gameTime) {
             base.DoUpdate(gameTime);
             if (_dragOffset == null) return;
-
-            // The button can be released outside the control; finish the drag either way.
-            if (GameService.Input.Mouse.State.LeftButton != Microsoft.Xna.Framework.Input.ButtonState.Pressed) {
-                _dragOffset = null;
-                if (_dragged) _position.Value = Location;
-                return;
-            }
 
             var mouse = GameService.Input.Mouse.Position;
             if (!_dragged && Math.Abs(mouse.X - _pressPoint.X) + Math.Abs(mouse.Y - _pressPoint.Y) < DragThreshold) return;
