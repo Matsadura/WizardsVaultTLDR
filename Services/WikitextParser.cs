@@ -282,8 +282,12 @@ namespace WizardsVaultGuide.Services {
             if (string.IsNullOrEmpty(title)) return "";
             string s = title.ToLowerInvariant().Replace("&", " and ");
             s = Regex.Replace(s, @"\bthe\b", " ");
-            s = Regex.Replace(s, ignoreNumbers ? "[^a-z]" : "[^a-z0-9]", "");
-            return s;
+            if (!ignoreNumbers) return Regex.Replace(s, "[^a-z0-9]", "");
+
+            // Loose form: no numbers, and plurals folded ("3 Fractals" vs "1 Fractal") — counts differ between seasons.
+            var words = Regex.Split(s, "[^a-z]+").Where(w => w.Length > 0)
+                             .Select(w => w.Length > 3 && w.EndsWith("s") && !w.EndsWith("ss") ? w.Substring(0, w.Length - 1) : w);
+            return string.Concat(words);
         }
 
         /// <summary>Builds a point-of-interest/waypoint chat link: 0x04 followed by the id as little-endian uint32.</summary>
