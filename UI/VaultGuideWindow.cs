@@ -34,11 +34,13 @@ namespace WizardsVaultGuide.UI {
 
         private volatile bool _dirty = true;
 
-        public VaultGuideWindow(Texture2D emblem, VaultApiService vault, WikiGuideService wiki,
+        public VaultGuideWindow(Texture2D background, Texture2D emblem, VaultApiService vault, WikiGuideService wiki,
                                 SettingEntry<bool> hideClaimed, SettingEntry<VaultPeriod> tab)
-            : base(GameService.Content.DatAssetCache.GetTextureFromAssetId(155985),
-                   new Rectangle(40, 26, 520, 680),
-                   new Rectangle(50, 26, 500, 680)) {
+            // The background is drawn at its full texture size, so it must be exactly the window region's size
+            // (a larger stock texture would spill past the window's right and bottom edges).
+            : base(background,
+                   new Rectangle(0, 0, background.Width, background.Height),
+                   new Rectangle(10, 0, background.Width - 20, background.Height)) {
 
             _vault       = vault;
             _wiki        = wiki;
