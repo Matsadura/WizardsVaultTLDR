@@ -8,7 +8,14 @@ Shows your Guild Wars 2 Wizard's Vault objectives (Daily, Weekly, Special) with 
 - A meta banner on the Daily and Weekly tabs shows meta-chest progress, a status badge (Ready to Claim / Claimed) and the time until reset.
 - Objective cards show three states: in progress, completed (gold border with a "Claim in Vault" badge) and claimed (dimmed with a checkmark). Ready-to-claim objectives sort to the top.
 - Wiki tips appear under each objective in a table modelled on the wiki's: location on the left, notes on the right. Waypoints and points of interest show inline with a map marker and their `[&…]` code; click one to copy it. Objectives with more than three tips collapse behind a "Show N more tips" link.
-- Progress refreshes every 5 minutes and 4 seconds after each map change, because a map load is what makes the API return objectives for the new reset.
+- Progress refreshes every 5 minutes, at each daily/weekly reset, and 4 seconds after each map change, because a map load is what makes the API return objectives for the new reset.
+- Objective titles follow Blish HUD's language setting. Wiki matching always uses the English titles, so tips work in every language.
+- When no wiki entry matches exactly, tips are borrowed from a narrower objective whose title words all appear in this one, labelled "Tips from a similar objective".
+- Tips on your current map are listed first and marked, and in-progress objectives with such tips sort near the top ("On this map" badge).
+- A notification appears when objectives become ready to claim (toggle in settings).
+- Settings: a keybind to toggle the window (unset by default), PvE / PvP / WvW track filters (also in the corner icon's menu), and an optional draggable mini tracker showing daily and weekly progress.
+- The status line shows your Astral Acclaim balance when the optional **wallet** API permission is granted. The meta banner shows how much Acclaim is left to earn.
+- Right-click an objective to open its section on the wiki (or a wiki search when there are no tips).
 
 ## Build
 
@@ -20,13 +27,24 @@ dotnet build -c Release
 
 The output is `bin/Release/net48/WizardsVaultGuide.bhm`. The `BlishHUD` NuGet package's own build target zips the dll, `manifest.json` and `ref/` into it. Blish HUD's dependencies are excluded (`ExcludeAssets="runtime"`, `CopyLocalLockFileAssemblies=false`) because Blish HUD already ships them. Copy the `.bhm` into Blish HUD's `modules` folder.
 
+### Tests and CI
+
+```powershell
+dotnet test tests/WizardsVaultGuide.Tests --filter "Category!=Live"
+```
+
+The tests cover the wikitext parser, title matching, and the reflection the module uses to read its API token (they fail if a Blish HUD or Gw2Sharp upgrade renames those members). Tests tagged `Live` parse the real wiki page and need network access.
+
+GitHub Actions builds and tests every push and pull request, re-runs the live wiki test weekly to catch page layout changes, and uploads the `.bhm` as an artifact. Pushing a tag `vX.Y.Z` that matches `manifest.json`'s version publishes a GitHub release with the `.bhm` attached.
+
 ## How it works
 
 | File | Role |
 | --- | --- |
 | `Services/WikitextParser.cs` | Parses the page's wikitables (`rowspan`-grouped tips, multi-line notes) and turns the markup into plain text. |
 | `Services/WikiGuideService.cs` | Downloads the page through the MediaWiki API, resolves waypoints to chat links and caches the result for 24 hours in the module's `wizardsvaultguide` directory. |
-| `Services/VaultApiService.cs` | Calls `/v2/account/wizardsvault/{daily,weekly,special}` and detects stale data left over from before a reset. |
+| `Services/TitleMatcher.cs` | Matches API objective titles to wiki entries (exact, plural-insensitive, then the "similar objective" subset rule). |
+| `Services/VaultApiService.cs` | Calls `/v2/account/wizardsvault/{daily,weekly,special}` and the wallet, localizes titles, detects stale data from before a reset and reports newly claimable objectives. |
 | `UI/*` | The window, objective cards (with inline rich-text links), meta banner and empty states. |
 
 ### Choices that differ from the original spec
