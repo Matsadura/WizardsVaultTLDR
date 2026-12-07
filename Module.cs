@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Threading.Tasks;
 using Blish_HUD;
@@ -30,6 +31,7 @@ namespace WizardsVaultGuide {
 
         private SettingEntry<bool>        _hideClaimed;
         private SettingEntry<VaultPeriod> _defaultTab;
+        private SettingEntry<bool>        _notify;
 
         private Texture2D        _icon;
         private Texture2D        _iconHover;
@@ -42,6 +44,7 @@ namespace WizardsVaultGuide {
 
         private double    _msSinceRefresh;
         private DateTime? _mapRefreshDue;
+        private DateTime  _nextResetUtc;
 
         [ImportingConstructor]
         public WizardsVaultGuideModule([Import("ModuleParameters")] ModuleParameters moduleParameters) : base(moduleParameters) { }
@@ -53,6 +56,9 @@ namespace WizardsVaultGuide {
             _defaultTab = settings.DefineSetting("SelectedTab", VaultPeriod.Daily,
                 () => "Selected tab",
                 () => "The Wizard's Vault tab shown when the window opens.");
+            _notify = settings.DefineSetting("NotifyClaimable", true,
+                () => "Notify when claimable",
+                () => "Show an on-screen alert when an objective or meta chest becomes ready to claim.");
         }
 
         protected override Task LoadAsync() {
@@ -84,6 +90,8 @@ namespace WizardsVaultGuide {
 
             GameService.Gw2Mumble.CurrentMap.MapChanged += OnMapChanged;
             GameService.Overlay.UserLocale.SettingChanged += OnLocaleChanged;
+            _vault.BecameClaimable += OnBecameClaimable;
+            _nextResetUtc = NextResetUtc();
 
             // Neither download blocks module loading.
             _ = _wiki.LoadAsync();
@@ -101,11 +109,30 @@ namespace WizardsVaultGuide {
             _ = _vault.RefreshAsync(); // re-fetches objective titles in the new language
         }
 
+        private void OnBecameClaimable(object sender, IReadOnlyList<string> messages) {
+            if (!_notify.Value) return;
+            // One alert per item, but don't flood the screen.
+            if (messages.Count <= 3) {
+                foreach (string m in messages) ScreenNotification.ShowNotification(m, ScreenNotification.NotificationType.Info);
+            } else {
+                ScreenNotification.ShowNotification($"Wizard's Vault: {messages.Count} objectives are ready to claim!",
+                                                    ScreenNotification.NotificationType.Info);
+            }
+        }
+
+        private static DateTime NextResetUtc() {
+            var daily  = VaultApiService.NextResetUtc(VaultPeriod.Daily);
+            var weekly = VaultApiService.NextResetUtc(VaultPeriod.Weekly);
+            return daily < weekly ? daily : weekly;
+        }
+
         protected override void Update(GameTime gameTime) {
             _msSinceRefresh += gameTime.ElapsedGameTime.TotalMilliseconds;
 
-            bool mapRefresh = _mapRefreshDue != null && DateTime.UtcNow >= _mapRefreshDue.Value;
-            if (mapRefresh || _msSinceRefresh >= RefreshInterval.TotalMilliseconds) {
+            bool mapRefresh   = _mapRefreshDue != null && DateTime.UtcNow >= _mapRefreshDue.Value;
+            bool resetPassed  = DateTime.UtcNow >= _nextResetUtc;
+            if (mapRefresh || resetPassed || _msSinceRefresh >= RefreshInterval.TotalMilliseconds) {
+                if (resetPassed) _nextResetUtc = NextResetUtc();
                 _mapRefreshDue  = null;
                 _msSinceRefresh = 0;
                 _ = _vault.RefreshAsync();
@@ -119,6 +146,7 @@ namespace WizardsVaultGuide {
         protected override void Unload() {
             GameService.Gw2Mumble.CurrentMap.MapChanged -= OnMapChanged;
             GameService.Overlay.UserLocale.SettingChanged -= OnLocaleChanged;
+            if (_vault != null) _vault.BecameClaimable -= OnBecameClaimable;
 
             _cornerIcon?.Menu?.Dispose();
             _cornerIcon?.Dispose();

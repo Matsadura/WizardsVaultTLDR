@@ -49,6 +49,9 @@ namespace WizardsVaultGuide.Services {
         /// <summary>Raised (possibly off the UI thread) after every refresh.</summary>
         public event EventHandler SnapshotsUpdated;
 
+        /// <summary>Raised with one message per objective or meta chest that became claimable since the last refresh.</summary>
+        public event EventHandler<IReadOnlyList<string>> BecameClaimable;
+
         public DateTime? LastRefresh  { get; private set; }
         public bool      IsRefreshing { get; private set; }
 
@@ -93,6 +96,10 @@ namespace WizardsVaultGuide.Services {
 
                 var periods = _snapshots.Keys.ToList();
                 var results = await Task.WhenAll(periods.Select(p => FetchAsync(p, token))).ConfigureAwait(false);
+                await ApplyLocalTitlesAsync(results).ConfigureAwait(false);
+
+                var claimable = new List<string>();
+                for (int i = 0; i < periods.Count; i++) claimable.AddRange(NewlyClaimable(_snapshots[periods[i]], results[i]));
                 for (int i = 0; i < periods.Count; i++) {
                     // Don't let a transient network error wipe objectives we already have.
                     var previous = _snapshots[periods[i]];
@@ -103,10 +110,10 @@ namespace WizardsVaultGuide.Services {
                     _snapshots[periods[i]] = results[i];
                 }
 
-                await ApplyLocalTitlesAsync().ConfigureAwait(false);
-
                 LastRefresh = DateTime.Now;
                 WriteMarkers();
+
+                if (claimable.Count > 0) BecameClaimable?.Invoke(this, claimable);
             } catch (Exception ex) {
                 Logger.Warn(ex, "Wizard's Vault refresh failed.");
             } finally {
@@ -144,8 +151,8 @@ namespace WizardsVaultGuide.Services {
         }
 
         /// <summary>Sets <see cref="VaultObjective.DisplayTitle"/> in the player's Blish HUD language.</summary>
-        private async Task ApplyLocalTitlesAsync() {
-            var objectives = _snapshots.Values.Where(s => s.Data != null).SelectMany(s => s.Data.Objectives).ToList();
+        private async Task ApplyLocalTitlesAsync(IEnumerable<VaultSnapshot> snapshots) {
+            var objectives = snapshots.Where(s => s.Data != null).SelectMany(s => s.Data.Objectives).ToList();
             string lang = LanguageCode();
 
             if (lang != "en" && (_localTitlesLang != lang || objectives.Any(o => !_localTitles.ContainsKey(o.Id)))) {
@@ -163,6 +170,25 @@ namespace WizardsVaultGuide.Services {
 
             foreach (var o in objectives) {
                 o.DisplayTitle = lang != "en" && _localTitlesLang == lang && _localTitles.TryGetValue(o.Id, out string t) ? t : o.Title;
+            }
+        }
+
+        /// <summary>Objectives (and the meta chest) that are complete and unclaimed now but weren't complete before.</summary>
+        private static IEnumerable<string> NewlyClaimable(VaultSnapshot before, VaultSnapshot after) {
+            // Only compare two good reads; the first load and post-reset data must not announce anything.
+            if (before.State != VaultLoadState.Ready || after.State != VaultLoadState.Ready || before.Data == null || after.Data == null) yield break;
+
+            var wasComplete = before.Data.Objectives.ToDictionary(o => o.Id, o => o.IsComplete);
+            foreach (var o in after.Data.Objectives) {
+                if (o.IsComplete && !o.Claimed && wasComplete.TryGetValue(o.Id, out bool was) && !was) {
+                    yield return $"Wizard's Vault: \"{o.DisplayTitle ?? o.Title}\" complete - claim it in the Vault!";
+                }
+            }
+
+            bool metaBefore = before.Data.MetaProgressComplete > 0 && before.Data.MetaProgressCurrent >= before.Data.MetaProgressComplete;
+            bool metaAfter  = after.Data.MetaProgressComplete  > 0 && after.Data.MetaProgressCurrent  >= after.Data.MetaProgressComplete;
+            if (metaAfter && !metaBefore && !after.Data.MetaRewardClaimed) {
+                yield return $"Wizard's Vault: {after.Period} meta chest is ready to claim!";
             }
         }
 
