@@ -53,6 +53,11 @@ namespace WizardsVaultGuide.Services {
         public event EventHandler<IReadOnlyList<string>> BecameClaimable;
 
         public DateTime? LastRefresh  { get; private set; }
+
+        /// <summary>Astral Acclaim in the wallet, when the optional wallet permission is granted.</summary>
+        public int?      AcclaimBalance { get; private set; }
+
+        private const int AstralAcclaimCurrencyId = 63;
         public bool      IsRefreshing { get; private set; }
 
         public VaultApiService(Gw2ApiManager apiManager, string stateDirectory, string moduleVersion) {
@@ -95,7 +100,9 @@ namespace WizardsVaultGuide.Services {
                 }
 
                 var periods = _snapshots.Keys.ToList();
-                var results = await Task.WhenAll(periods.Select(p => FetchAsync(p, token))).ConfigureAwait(false);
+                var walletTask = FetchAcclaimBalanceAsync(token);
+                var results    = await Task.WhenAll(periods.Select(p => FetchAsync(p, token))).ConfigureAwait(false);
+                AcclaimBalance = await walletTask.ConfigureAwait(false) ?? AcclaimBalance;
                 await ApplyLocalTitlesAsync(results).ConfigureAwait(false);
 
                 var claimable = new List<string>();
@@ -170,6 +177,24 @@ namespace WizardsVaultGuide.Services {
 
             foreach (var o in objectives) {
                 o.DisplayTitle = lang != "en" && _localTitlesLang == lang && _localTitles.TryGetValue(o.Id, out string t) ? t : o.Title;
+            }
+        }
+
+        private async Task<int?> FetchAcclaimBalanceAsync(string token) {
+            if (!_apiManager.HasPermission(TokenPermission.Wallet)) return null;
+            try {
+                using (var request = new HttpRequestMessage(HttpMethod.Get, "https://api.guildwars2.com/v2/account/wallet")) {
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                    using (var response = await _http.SendAsync(request).ConfigureAwait(false)) {
+                        if (!response.IsSuccessStatusCode) return null;
+                        var wallet = JArray.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+                        var entry  = wallet.FirstOrDefault(c => (int?)c["id"] == AstralAcclaimCurrencyId);
+                        return entry == null ? 0 : (int?)entry["value"];
+                    }
+                }
+            } catch (Exception ex) {
+                Logger.Debug(ex, "Failed to fetch wallet.");
+                return null;
             }
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Blish_HUD;
 using Blish_HUD.Controls;
 using Microsoft.Xna.Framework;
@@ -53,12 +54,16 @@ namespace WizardsVaultGuide.UI {
             // Footer: reward + reset countdown
             var footer = new Rectangle(Pad + 4, 54, bounds.Width - Pad * 2 - 4, 18);
             if (_data.MetaRewardAstral > 0) {
-                spriteBatch.DrawStringOnCtrl(this, $"Reward: +{_data.MetaRewardAstral} Astral Acclaim", Theme.Font12, footer,
+                spriteBatch.DrawStringOnCtrl(this, $"Meta +{_data.MetaRewardAstral} AA  |  {AcclaimLeft()} AA left to earn", Theme.Font12, footer,
                                              Theme.TextMuted, false, HorizontalAlignment.Left, VerticalAlignment.Middle);
             }
             spriteBatch.DrawStringOnCtrl(this, "Resets in " + FormatRemaining(VaultApiService.NextResetUtc(_period) - DateTime.UtcNow),
                                          Theme.Font12, footer, Theme.TextMuted, false, HorizontalAlignment.Right, VerticalAlignment.Middle);
         }
+
+        /// <summary>Acclaim still on the table this period: unclaimed objectives plus the unclaimed meta reward.</summary>
+        private int AcclaimLeft() =>
+            _data.Objectives.Where(o => !o.Claimed).Sum(o => o.Acclaim) + (_data.MetaRewardClaimed ? 0 : _data.MetaRewardAstral);
 
         private static string FormatRemaining(TimeSpan t) {
             if (t < TimeSpan.Zero) t = TimeSpan.Zero;

@@ -17,8 +17,14 @@
     "progression": {
       "optional": false,
       "details": "Required to read Wizard's Vault progress and claim state."
+    },
+    "wallet": {
+      "optional": true,
+      "details": "Optional: shows your Astral Acclaim balance."
     }
   },
-  "directories": [ "wizardsvaultguide" ],
+  "directories": [
+    "wizardsvaultguide"
+  ],
   "enable_without_gw2": false
 }

@@ -261,6 +261,7 @@ namespace WizardsVaultGuide.UI {
         private void UpdateStatus() {
             var parts = new List<string>();
 
+            if (_vault.AcclaimBalance != null)  parts.Add($"{_vault.AcclaimBalance.Value:N0} AA");
             if (_vault.IsRefreshing)            parts.Add("Refreshing...");
             else if (_vault.LastRefresh != null) parts.Add($"Updated {_vault.LastRefresh.Value:HH:mm}");
 
