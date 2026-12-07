@@ -46,8 +46,12 @@ namespace WizardsVaultGuide.UI {
         private int           _rightWidth;
         private int           _badgeY;
         private int           _dividerY;
-        private readonly List<(Rectangle bounds, RichTextBlock location, RichTextBlock notes)> _rows =
-            new List<(Rectangle, RichTextBlock, RichTextBlock)>();
+        private readonly List<(Rectangle bounds, RichTextBlock location, RichTextBlock notes, bool onMap)> _rows =
+            new List<(Rectangle, RichTextBlock, RichTextBlock, bool)>();
+
+        // Tips ordered with the ones for the player's current map first.
+        private readonly List<WikiTip>   _orderedTips;
+        private readonly HashSet<WikiTip> _onMapTips;
         private List<string>  _fallbackLines = new List<string>();
         private List<string>  _similarLines  = new List<string>();
         private int           _similarY;
@@ -63,7 +67,11 @@ namespace WizardsVaultGuide.UI {
 
         public int ObjectiveId => _objective.Id;
 
-        public ObjectiveCardControl(VaultObjective objective, GuideMatch match, bool expanded) {
+        /// <summary>True when one of the wiki tips points to a place on <paramref name="mapId"/>.</summary>
+        public static bool HasTipOnMap(GuideMatch match, int mapId) =>
+            mapId > 0 && (match?.Entry?.Waypoints.Any(w => w.MapId == mapId) ?? false);
+
+        public ObjectiveCardControl(VaultObjective objective, GuideMatch match, bool expanded, int currentMapId) {
             _objective = objective;
             _guide     = match?.Entry;
             _similar   = match?.IsSimilar ?? false;
@@ -76,6 +84,15 @@ namespace WizardsVaultGuide.UI {
             foreach (var wp in _guide?.Waypoints ?? Enumerable.Empty<WikiWaypoint>()) {
                 if (!string.IsNullOrEmpty(wp.Name) && !_chatLinks.ContainsKey(wp.Name)) _chatLinks[wp.Name] = wp.ChatLink;
             }
+
+            var placeMaps = (_guide?.Waypoints ?? new List<WikiWaypoint>())
+                .Where(w => w.MapId != null && !string.IsNullOrEmpty(w.Name))
+                .GroupBy(w => w.Name, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First().MapId.Value, StringComparer.OrdinalIgnoreCase);
+            var tipsIn = _guide?.Tips ?? new List<WikiTip>();
+            _onMapTips   = new HashSet<WikiTip>(tipsIn.Where(t => currentMapId > 0 &&
+                               t.PlaceNames.Any(n => placeMaps.TryGetValue(n, out int m) && m == currentMapId)));
+            _orderedTips = tipsIn.OrderBy(t => _onMapTips.Contains(t) ? 0 : 1).ToList(); // stable: wiki order otherwise
 
             if (_state == CardState.Claimed) Opacity = 0.45f;
             Height = 80;
@@ -111,7 +128,7 @@ namespace WizardsVaultGuide.UI {
             _toggleBounds  = Rectangle.Empty;
             _hoveredLink   = null;
 
-            var tips = _guide?.Tips.Take(VisibleTips).ToList() ?? new List<WikiTip>();
+            var tips = _orderedTips.Take(VisibleTips).ToList();
 
             _similarLines = new List<string>();
             if (_similar && tips.Count > 0) {
@@ -146,7 +163,7 @@ namespace WizardsVaultGuide.UI {
 
                     int contentH = Math.Max(location?.Height ?? 0, string.IsNullOrEmpty(tip.Text) ? 0 : notes.Height);
                     int rowH     = Math.Max(contentH, Theme.Font14.LineHeight) + CellPadY * 2;
-                    _rows.Add((new Rectangle(Pad, y, innerW, rowH), location, notes));
+                    _rows.Add((new Rectangle(Pad, y, innerW, rowH), location, notes, _onMapTips.Contains(tip)));
                     y += rowH;
                 }
 
@@ -233,6 +250,7 @@ namespace WizardsVaultGuide.UI {
             for (int i = 0; i < _rows.Count; i++) {
                 var row = _rows[i];
                 if (i % 2 == 0) spriteBatch.Fill(this, row.bounds, Theme.RowStripe);
+                if (row.onMap)  spriteBatch.Fill(this, new Rectangle(row.bounds.X, row.bounds.Y + 3, 2, row.bounds.Height - 6), Theme.TrackPve);
                 if (i > 0)      spriteBatch.Fill(this, new Rectangle(row.bounds.X, row.bounds.Y, row.bounds.Width, 1), Theme.Divider);
                 row.location?.Paint(spriteBatch, this, hovered);
                 row.notes.Paint(spriteBatch, this, hovered);
@@ -261,13 +279,19 @@ namespace WizardsVaultGuide.UI {
             Color trackColor = Theme.TrackColor(_objective.Track);
             var trackRect = spriteBatch.Pill(this, Pad, _badgeY, BadgeHeight, Theme.TrackLabel(_objective.Track), Theme.Font12,
                                              trackColor * 0.30f, Color.Lerp(trackColor, Color.White, 0.55f));
+            int badgeX = trackRect.Right + 6;
             if (_state == CardState.Completed) {
-                spriteBatch.Pill(this, trackRect.Right + 6, _badgeY, BadgeHeight, "Claim in Vault", Theme.Font12, Theme.Gold, Theme.TextDark);
+                badgeX = spriteBatch.Pill(this, badgeX, _badgeY, BadgeHeight, "Claim in Vault", Theme.Font12, Theme.Gold, Theme.TextDark).Right + 6;
             } else if (_state == CardState.Claimed) {
                 // Leading spaces leave room for a pixel-drawn checkmark.
-                var badge = spriteBatch.Pill(this, trackRect.Right + 6, _badgeY, BadgeHeight, "    Claimed",
+                var badge = spriteBatch.Pill(this, badgeX, _badgeY, BadgeHeight, "    Claimed",
                                              Theme.Font12, Theme.ClaimedGreen * 0.35f, Theme.TextTip);
                 spriteBatch.Checkmark(this, badge.X + 8, badge.Y + 5, Theme.TextTip);
+                badgeX = badge.Right + 6;
+            }
+            if (_onMapTips.Count > 0 && _state != CardState.Claimed) {
+                spriteBatch.Pill(this, badgeX, _badgeY, BadgeHeight, "On this map", Theme.Font12,
+                                 Theme.TrackPve * 0.30f, Color.Lerp(Theme.TrackPve, Color.White, 0.55f));
             }
 
             // Right block: counter + acclaim pill, thin bar beneath.

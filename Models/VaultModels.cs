@@ -64,6 +64,8 @@ namespace WizardsVaultGuide.Models {
     public class WikiWaypoint {
         public string Name     { get; set; }
         public string ChatLink { get; set; }
+        /// <summary>Game map id the place is on, when the wiki knows it.</summary>
+        public int?   MapId    { get; set; }
     }
 
     public class WikiTip {

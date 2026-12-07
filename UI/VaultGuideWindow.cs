@@ -189,25 +189,26 @@ namespace WizardsVaultGuide.UI {
             } else {
                 if (snapshot.HasMeta) Add(new MetaBannerControl(period, snapshot.Data));
 
+                int mapId = GameService.Gw2Mumble.CurrentMap.Id;
                 var objectives = snapshot.Data.Objectives
-                    .Select((o, index) => (o, index))
+                    .Select((o, index) => (o, index, match: _wiki.Find(o.Title, period)))
                     .Where(t => !(_hideClaimed.Value && t.o.Claimed) && (ObjectiveFilter?.Invoke(t.o) ?? true))
-                    .OrderBy(t => t.o.Claimed ? 2 : t.o.IsComplete ? 0 : 1)   // ready-to-claim first, claimed last
+                    // Ready to claim, then in progress with a tip on this map, then the rest; claimed last.
+                    .OrderBy(t => t.o.Claimed ? 3 : t.o.IsComplete ? 0 : ObjectiveCardControl.HasTipOnMap(t.match, mapId) ? 1 : 2)
                     .ThenBy(t => t.index)
-                    .Select(t => t.o)
                     .ToList();
 
                 if (objectives.Count == 0) {
                     bool anyObjectives = snapshot.Data.Objectives.Count > 0;
                     Add(new EmptyStateControl(
                         anyObjectives ? "All caught up!" : "No objectives right now",
-                        anyObjectives ? "Every objective on this tab is claimed. Untick \"Hide Claimed\" to see them again."
+                        anyObjectives ? "Everything on this tab is claimed or filtered out. Untick \"Hide Claimed\" or check the track filters to see more."
                                       : "There are no special objectives available at the moment. Check back during the next Wizard's Vault season.",
                         Theme.ClaimedGreen));
                 }
 
-                foreach (var objective in objectives) {
-                    var card = new ObjectiveCardControl(objective, _wiki.Find(objective.Title, period), _expanded.Contains(objective.Id));
+                foreach (var (objective, _, match) in objectives) {
+                    var card = new ObjectiveCardControl(objective, match, _expanded.Contains(objective.Id), mapId);
                     card.ExpandedChanged += (s, expanded) => {
                         if (expanded) _expanded.Add(card.ObjectiveId); else _expanded.Remove(card.ObjectiveId);
                     };

@@ -144,6 +144,7 @@ namespace WizardsVaultGuide {
         private void OnMapChanged(object sender, ValueEventArgs<int> e) {
             // A map load is what makes the API serve post-reset objectives, so refresh shortly after.
             _mapRefreshDue = DateTime.UtcNow + MapChangeDelay;
+            _window?.MarkDirty(); // re-sort tips for the new map right away
         }
 
         private void OnLocaleChanged(object sender, ValueChangedEventArgs<Gw2Sharp.WebApi.Locale> e) {

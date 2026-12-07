@@ -23,7 +23,7 @@ namespace WizardsVaultGuide.Services {
         private const string ApiUrl    = "https://wiki.guildwars2.com/api.php";
         private const string PageTitle = "Wizard's Vault/Easy objectives";
         private const string CacheFile = "wiki_guide_cache.json";
-        private const int    SchemaVersion = 3; // bump whenever parsing output changes
+        private const int    SchemaVersion = 4; // bump whenever parsing output changes
         // The wiki rejects #ask queries with too many OR'd conditions; 10 names per query is safe.
         private const int    PlaceBatchSize = 10;
 
@@ -109,8 +109,8 @@ namespace WizardsVaultGuide.Services {
                 var seen = new HashSet<string>();
                 foreach (var tip in entry.Tips) {
                     foreach (string place in tip.PlaceNames) {
-                        if (placeLinks.TryGetValue(place, out string link) && seen.Add(link)) {
-                            entry.Waypoints.Add(new WikiWaypoint { Name = place, ChatLink = link });
+                        if (placeLinks.TryGetValue(place, out var resolved) && seen.Add(resolved.link)) {
+                            entry.Waypoints.Add(new WikiWaypoint { Name = place, ChatLink = resolved.link, MapId = resolved.mapId });
                         }
                     }
                     foreach (string raw in tip.RawChatLinks) {
@@ -128,18 +128,20 @@ namespace WizardsVaultGuide.Services {
         /// Resolves waypoint / POI names to chat links through Semantic MediaWiki, the same lookup the
         /// wiki's {{waypoint}} template performs. Places given as a numeric id are encoded directly.
         /// </summary>
-        private async Task<Dictionary<string, string>> ResolvePlacesAsync(List<string> names) {
-            var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private async Task<Dictionary<string, (string link, int? mapId)>> ResolvePlacesAsync(List<string> names) {
+            var result = new Dictionary<string, (string link, int? mapId)>(StringComparer.OrdinalIgnoreCase);
 
             foreach (string n in names.Where(n => int.TryParse(n, out _))) {
-                result[n] = WikitextParser.ChatLinkFromPoiId(int.Parse(n));
+                result[n] = (WikitextParser.ChatLinkFromPoiId(int.Parse(n)), null);
             }
 
             var named = names.Where(n => !int.TryParse(n, out _) && n.IndexOfAny(new[] { '[', ']', '|' }) < 0).ToList();
             for (int i = 0; i < named.Count; i += PlaceBatchSize) {
                 var batch = named.Skip(i).Take(PlaceBatchSize).ToList();
                 string query = "[[Has location type::Waypoint||Point of Interest]][[Has canonical name::" + string.Join("||", batch) + "]]"
-                             + "|?Has game id|?Has canonical name|limit=500";
+                             + "|?Has game id|?Has canonical name"
+                             // The place sits in a map directly, or in an area inside a map.
+                             + "|?Located in.Has map id=map1|?Located in.Located in.Has map id=map2|limit=500";
                 string url   = ApiUrl + "?action=ask&format=json&query=" + Uri.EscapeDataString(query);
 
                 try {
@@ -154,7 +156,11 @@ namespace WizardsVaultGuide.Services {
                         string canonical = prop.Value.SelectToken("printouts['Has canonical name'][0]")?.ToString();
                         var    idToken   = prop.Value.SelectToken("printouts['Has game id'][0]");
                         if (canonical == null || idToken == null || result.ContainsKey(canonical)) continue;
-                        if (int.TryParse(idToken.ToString(), out int id)) result[canonical] = WikitextParser.ChatLinkFromPoiId(id);
+                        if (!int.TryParse(idToken.ToString(), out int id)) continue;
+
+                        var mapToken = prop.Value.SelectToken("printouts.map1[0]") ?? prop.Value.SelectToken("printouts.map2[0]");
+                        int? mapId   = mapToken != null && int.TryParse(mapToken.ToString(), out int m) ? m : (int?)null;
+                        result[canonical] = (WikitextParser.ChatLinkFromPoiId(id), mapId);
                     }
                 } catch (Exception ex) {
                     // A failed batch only costs us some chat links; tips still work.
