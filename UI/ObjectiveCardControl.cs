@@ -122,8 +122,9 @@ namespace WizardsVaultGuide.UI {
                 foreach (var tip in tips) {
                     RichTextBlock location = null;
                     if (twoColumns) {
-                        bool various = string.IsNullOrEmpty(tip.Location) || tip.Location.Equals("assorted", StringComparison.OrdinalIgnoreCase);
-                        location = RichTextBlock.Layout(various ? "Various locations" : tip.Location,
+                        // Blank on the wiki stays blank; only the wiki's own "assorted" gets a label.
+                        bool various = string.Equals(tip.Location, "assorted", StringComparison.OrdinalIgnoreCase);
+                        location = RichTextBlock.Layout(various ? "Various locations" : tip.Location ?? "",
                                                         new Point(Pad + CellPadX, y + CellPadY), locationW,
                                                         Theme.Font14, various ? Theme.TextMuted : Theme.TextPrimary, _chatLinks);
                     }
