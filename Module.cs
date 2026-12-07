@@ -38,6 +38,9 @@ namespace WizardsVaultGuide {
         private SettingEntry<bool>        _showPve;
         private SettingEntry<bool>        _showPvp;
         private SettingEntry<bool>        _showWvw;
+        private SettingEntry<bool>        _showTracker;
+        private SettingEntry<Point>       _trackerPosition;
+        private MiniTrackerControl        _tracker;
 
         private Texture2D        _icon;
         private Texture2D        _iconHover;
@@ -74,6 +77,13 @@ namespace WizardsVaultGuide {
             _showPve = settings.DefineSetting("ShowPvE", true, () => "Show PvE objectives", () => "List objectives of the PvE track.");
             _showPvp = settings.DefineSetting("ShowPvP", true, () => "Show PvP objectives", () => "List objectives of the PvP track.");
             _showWvw = settings.DefineSetting("ShowWvW", true, () => "Show WvW objectives", () => "List objectives of the WvW track.");
+            _showTracker = settings.DefineSetting("ShowMiniTracker", true,
+                () => "Show mini tracker",
+                () => "Small on-screen readout of daily / weekly progress. Drag it to move it; click it to open the window.");
+
+            // Not shown in the settings panel.
+            var internalSettings = settings.AddSubCollection("Internal");
+            _trackerPosition = internalSettings.DefineSetting("MiniTrackerPosition", new Point(260, 120));
         }
 
         private bool IsTrackShown(VaultObjective objective) {
@@ -87,6 +97,10 @@ namespace WizardsVaultGuide {
         private void OnTrackFilterChanged(object sender, ValueChangedEventArgs<bool> e) => _window?.MarkDirty();
 
         private void OnToggleKeyActivated(object sender, EventArgs e) => _window?.ToggleWindow();
+
+        private void OnShowTrackerChanged(object sender, ValueChangedEventArgs<bool> e) {
+            if (_tracker != null) _tracker.Visible = e.NewValue;
+        }
 
         protected override Task LoadAsync() {
             string dataDir = DirectoriesManager.GetFullDirectoryPath("wizardsvaultguide");
@@ -130,6 +144,10 @@ namespace WizardsVaultGuide {
             GameService.Gw2Mumble.CurrentMap.MapChanged += OnMapChanged;
             GameService.Overlay.UserLocale.SettingChanged += OnLocaleChanged;
             _vault.BecameClaimable += OnBecameClaimable;
+
+            _tracker = new MiniTrackerControl(_vault, _trackerPosition) { Visible = _showTracker.Value };
+            _tracker.Activated += (s, args) => _window.ToggleWindow();
+            _showTracker.SettingChanged += OnShowTrackerChanged;
             _toggleKey.Value.Enabled    = true;
             _toggleKey.Value.Activated += OnToggleKeyActivated;
             _nextResetUtc = NextResetUtc();
@@ -189,6 +207,8 @@ namespace WizardsVaultGuide {
             GameService.Gw2Mumble.CurrentMap.MapChanged -= OnMapChanged;
             GameService.Overlay.UserLocale.SettingChanged -= OnLocaleChanged;
             if (_vault != null) _vault.BecameClaimable -= OnBecameClaimable;
+            if (_showTracker != null) _showTracker.SettingChanged -= OnShowTrackerChanged;
+            _tracker?.Dispose();
             if (_toggleKey != null) {
                 _toggleKey.Value.Activated -= OnToggleKeyActivated;
                 _toggleKey.Value.Enabled    = false;

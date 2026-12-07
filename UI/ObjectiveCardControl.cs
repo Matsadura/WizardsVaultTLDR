@@ -19,6 +19,8 @@ namespace WizardsVaultGuide.UI {
     /// </summary>
     internal class ObjectiveCardControl : Control {
 
+        private static readonly Logger Logger = Logger.GetLogger<ObjectiveCardControl>();
+
         private enum CardState { InProgress, Completed, Claimed }
 
         private const int Pad           = 12;
@@ -191,9 +193,9 @@ namespace WizardsVaultGuide.UI {
             var link = AllLinks().FirstOrDefault(l => l.Contains(p));
             _toggleHovered = link == null && _toggleBounds.Contains(p);
 
-            if (link != _hoveredLink) {
+            if (link != _hoveredLink || BasicTooltipText == null) {
                 _hoveredLink     = link;
-                BasicTooltipText = link != null ? $"{link.Label}\nClick to copy {link.ChatLink}" : null;
+                BasicTooltipText = link != null ? $"{link.Label}\nClick to copy {link.ChatLink}" : "Right-click to open on the GW2 Wiki";
             }
         }
 
@@ -202,6 +204,19 @@ namespace WizardsVaultGuide.UI {
             _hoveredLink     = null;
             _toggleHovered   = false;
             BasicTooltipText = null;
+        }
+
+        protected override void OnRightMouseButtonReleased(MouseEventArgs e) {
+            base.OnRightMouseButtonReleased(e);
+            // The guide page has one section per period; objectives without a wiki entry fall back to a search.
+            string url = _guide != null && _guide.Period != VaultPeriod.Special
+                ? "https://wiki.guildwars2.com/wiki/Wizard%27s_Vault/Easy_objectives#" + _guide.Period
+                : "https://wiki.guildwars2.com/index.php?search=" + Uri.EscapeDataString(_objective.Title ?? "");
+            try {
+                System.Diagnostics.Process.Start(url);
+            } catch (Exception ex) {
+                Logger.Warn(ex, "Could not open the wiki in a browser.");
+            }
         }
 
         protected override void OnClick(MouseEventArgs e) {
