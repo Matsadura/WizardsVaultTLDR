@@ -24,11 +24,11 @@
 
   <!-- The module's Blish-independent sources are compiled straight into the tests. -->
   <ItemGroup>
-    <Compile Include="..\..\WizardsVaultTLDR\Models\VaultModels.cs" Link="Source\VaultModels.cs" />
-    <Compile Include="..\..\WizardsVaultTLDR\Services\WikitextParser.cs" Link="Source\WikitextParser.cs" />
-    <Compile Include="..\..\WizardsVaultTLDR\Services\TitleMatcher.cs" Link="Source\TitleMatcher.cs" />
-    <Compile Include="..\..\WizardsVaultTLDR\Services\TokenAccess.cs" Link="Source\TokenAccess.cs" />
-    <Compile Include="..\..\WizardsVaultTLDR\Services\ResetClock.cs" Link="Source\ResetClock.cs" />
+    <Compile Include="..\..\Models\VaultModels.cs" Link="Source\VaultModels.cs" />
+    <Compile Include="..\..\Services\WikitextParser.cs" Link="Source\WikitextParser.cs" />
+    <Compile Include="..\..\Services\TitleMatcher.cs" Link="Source\TitleMatcher.cs" />
+    <Compile Include="..\..\Services\TokenAccess.cs" Link="Source\TokenAccess.cs" />
+    <Compile Include="..\..\Services\ResetClock.cs" Link="Source\ResetClock.cs" />
   </ItemGroup>
 
   <ItemGroup>

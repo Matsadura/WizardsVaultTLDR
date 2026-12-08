@@ -23,7 +23,8 @@ jobs:
           dotnet-version: '8.0.x'
 
       # Same steps as Blish HUD's own module builder (blish-hud/bhm-builder), so publishing can't fail on layout:
-      # nuget restore next to the solution, then MSBuild without restore in the manifest's folder.
+      # nuget restore next to the solution, then MSBuild without restore in the manifest's folder (the repo root,
+      # where MSBuild picks WizardsVaultTLDR.sln over the same-named project).
       - name: Build module
         shell: pwsh
         run: |
@@ -31,11 +32,9 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
           $msbuild = & $vswhere -latest -requires Microsoft.Component.MSBuild -find 'MSBuild/**/Bin/MSBuild.exe' | Select-Object -First 1
-          Push-Location WizardsVaultTLDR
           & $msbuild -nologo -nodeReuse:false -p:Configuration=Release
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Pop-Location
-          $bhm = @(Get-ChildItem WizardsVaultTLDR -Filter *.bhm -File -Recurse)
+          $bhm = @(Get-ChildItem . -Filter *.bhm -File -Recurse)
           if ($bhm.Count -ne 1) { throw "expected 1 .bhm, found $($bhm.Count)" }
 
       - name: Test
@@ -49,19 +48,19 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: WizardsVaultTLDR
-          path: WizardsVaultTLDR/bin/Release/net48/WizardsVaultTLDR.bhm
+          path: bin/Release/net48/WizardsVaultTLDR.bhm
 
       - name: Check versions match tag
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         run: |
-          $manifest = (Get-Content WizardsVaultTLDR/manifest.json -Raw | ConvertFrom-Json).version
-          $project  = ([xml](Get-Content WizardsVaultTLDR/WizardsVaultTLDR.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-          if ("v$manifest" -ne "${{ github.ref_name }}") { throw "WizardsVaultTLDR/manifest.json version $manifest does not match tag ${{ github.ref_name }}" }
+          $manifest = (Get-Content manifest.json -Raw | ConvertFrom-Json).version
+          $project  = ([xml](Get-Content WizardsVaultTLDR.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if ("v$manifest" -ne "${{ github.ref_name }}") { throw "manifest.json version $manifest does not match tag ${{ github.ref_name }}" }
           if ("v$project"  -ne "${{ github.ref_name }}") { throw "WizardsVaultTLDR.csproj version $project does not match tag ${{ github.ref_name }}" }
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" WizardsVaultTLDR/bin/Release/net48/WizardsVaultTLDR.bhm --title "Wizard's Vault TLDR ${{ github.ref_name }}" --generate-notes
+        run: gh release create "${{ github.ref_name }}" bin/Release/net48/WizardsVaultTLDR.bhm --title "Wizard's Vault TLDR ${{ github.ref_name }}" --generate-notes

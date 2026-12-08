@@ -49,4 +49,4 @@ dotnet build WizardsVaultTLDR.sln -c Release
 dotnet test tests/WizardsVaultTLDR.Tests --filter "Category!=Live"
 ```
 
-The module is written to `WizardsVaultTLDR/bin/Release/net48/WizardsVaultTLDR.bhm`.
+The module is written to `bin/Release/net48/WizardsVaultTLDR.bhm`.
