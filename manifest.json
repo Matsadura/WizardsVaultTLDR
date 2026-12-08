@@ -3,7 +3,7 @@
   "name": "Wizard's Vault TLDR",
   "namespace": "WizardsVaultTLDR",
   "package": "WizardsVaultTLDR.dll",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Shows your Wizard's Vault daily, weekly and special objectives with live progress, plus fast-completion tips and copyable waypoint links from the Guild Wars 2 Wiki.",
   "url": "https://github.com/Matsadura/WizardsVaultTLDR",
   "author": {

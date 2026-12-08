@@ -103,7 +103,7 @@ namespace WizardsVaultTLDR.Services {
                 }
 
                 var periods = _snapshots.Keys.ToList();
-                var walletTask = FetchAcclaimBalanceAsync(token);
+                var walletTask = FetchAcclaimBalanceAsync();
                 var results    = await Task.WhenAll(periods.Select(p => FetchAsync(p, token))).ConfigureAwait(false);
 
                 // Classified here, one period at a time: the fetches above finish on different threads.
@@ -186,20 +186,16 @@ namespace WizardsVaultTLDR.Services {
             }
         }
 
-        private async Task<int?> FetchAcclaimBalanceAsync(string token) {
+        /// <summary>
+        /// Reads the wallet through Blish HUD's Gw2Sharp client: it is already authenticated, and it shares
+        /// caching and the API rate limit with every other module.
+        /// </summary>
+        private async Task<int?> FetchAcclaimBalanceAsync() {
             if (!_apiManager.HasPermission(TokenPermission.Wallet)) return null;
             try {
-                using (var request = new HttpRequestMessage(HttpMethod.Get, "https://api.guildwars2.com/v2/account/wallet")) {
-                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-                    using (var response = await _http.SendAsync(request).ConfigureAwait(false)) {
-                        if (!response.IsSuccessStatusCode) return null;
-                        var wallet = JArray.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
-                        var entry  = wallet.FirstOrDefault(c => (int?)c["id"] == AstralAcclaimCurrencyId);
-                        return entry == null ? 0 : (int?)entry["value"];
-                    }
-                }
+                var wallet = await _apiManager.Gw2ApiClient.V2.Account.Wallet.GetAsync().ConfigureAwait(false);
+                return wallet.FirstOrDefault(c => c.Id == AstralAcclaimCurrencyId)?.Value ?? 0;
             } catch (Exception ex) {
-                Contingencies.CheckHttp(ex, "load your Astral Acclaim balance");
                 Logger.Debug(ex, "Failed to fetch wallet.");
                 return null;
             }
