@@ -45,8 +45,8 @@ Tips and locations come from the [Guild Wars 2 Wiki](https://wiki.guildwars2.com
 Requires the .NET SDK and the .NET Framework 4.8 targeting pack.
 
 ```
-dotnet build -c Release
+dotnet build WizardsVaultTLDR.sln -c Release
 dotnet test tests/WizardsVaultTLDR.Tests --filter "Category!=Live"
 ```
 
-The module is written to `bin/Release/net48/WizardsVaultTLDR.bhm`.
+The module is written to `WizardsVaultTLDR/bin/Release/net48/WizardsVaultTLDR.bhm`.
