@@ -50,3 +50,15 @@ dotnet test tests/WizardsVaultTLDR.Tests --filter "Category!=Live"
 ```
 
 The module is written to `bin/Release/net48/WizardsVaultTLDR.bhm`.
+
+## Feedback and contributing
+
+- Found a bug? Open a [bug report](https://github.com/Matsadura/WizardsVaultTLDR/issues/new?template=bug_report.yml).
+- Have an idea? Open a [suggestion](https://github.com/Matsadura/WizardsVaultTLDR/issues/new?template=suggestion.yml).
+- A tip is missing or wrong? Edit the [wiki page](https://wiki.guildwars2.com/wiki/Wizard%27s_Vault/Easy_objectives); the module picks it up within a day.
+
+Pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test and submit changes.
+
+## License
+
+[MIT](LICENSE). Tips shown in the module come from the Guild Wars 2 Wiki. Guild Wars 2 is a trademark of ArenaNet.

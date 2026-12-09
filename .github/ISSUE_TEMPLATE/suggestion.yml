@@ -1,0 +1,30 @@
+name: Suggestion
+description: Suggest a new feature or an improvement.
+labels: [suggestion]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! Please [search the existing issues](https://github.com/Matsadura/WizardsVaultTLDR/issues?q=is%3Aissue) first. If someone already suggested it, add a 👍 there instead of opening a new one.
+
+        The module can only show what the GW2 API provides, so it can't claim rewards or reroll objectives for you.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's the problem?
+      description: What were you trying to do in game, and what got in the way?
+      placeholder: When I'm doing my dailies I have to open the window each time to see which ones are left...
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
+      description: Describe how it could work. Mockups or sketches are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Anything else?
+      description: Workarounds you use today, other modules that do something similar, or extra context.
