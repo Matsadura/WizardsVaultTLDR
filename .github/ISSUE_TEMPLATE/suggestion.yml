@@ -1,6 +1,6 @@
 name: Suggestion
 description: Suggest a new feature or an improvement.
-labels: [suggestion]
+labels: [enhancement]
 body:
   - type: markdown
     attributes:
