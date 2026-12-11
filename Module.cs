@@ -100,8 +100,31 @@ namespace WizardsVaultTLDR {
         private void OnToggleKeyActivated(object sender, EventArgs e) => _window?.ToggleWindow();
 
         private void OnShowCornerIconChanged(object sender, ValueChangedEventArgs<bool> e) {
-            if (_cornerIcon != null) _cornerIcon.Visible = e.NewValue;
+            if (e.NewValue) {
+                CreateCornerIcon();
+            } else {
+                DestroyCornerIcon();
+            }
         }
+
+        private void CreateCornerIcon() {
+            if (_cornerIcon != null) return;
+
+            _cornerIcon = new CornerIcon(_icon, _iconHover, "Wizard's Vault TLDR") {
+                Priority = 1847293610 // stable, arbitrary slot among other modules' icons
+            };
+            _cornerIcon.Click += OnCornerIconClicked;
+        }
+
+        private void DestroyCornerIcon() {
+            if (_cornerIcon == null) return;
+
+            _cornerIcon.Click -= OnCornerIconClicked;
+            _cornerIcon.Dispose();
+            _cornerIcon = null;
+        }
+
+        private void OnCornerIconClicked(object sender, MouseEventArgs e) => _window?.ToggleWindow();
 
         protected override Task LoadAsync() {
             string dataDir = DirectoriesManager.GetFullDirectoryPath("wizardsvaulttldr");
@@ -121,12 +144,7 @@ namespace WizardsVaultTLDR {
                 ObjectiveFilter = IsTrackShown
             };
 
-            _cornerIcon = new CornerIcon(_icon, _iconHover, "Wizard's Vault TLDR") {
-                Priority = 1847293610 // stable, arbitrary slot among other modules' icons
-            };
-            _cornerIcon.Click += (s, args) => _window.ToggleWindow();
-
-            _cornerIcon.Visible = _showCornerIcon.Value;
+            if (_showCornerIcon.Value) CreateCornerIcon();
             _showCornerIcon.SettingChanged += OnShowCornerIconChanged;
             foreach (var setting in new[] { _showPve, _showPvp, _showWvw }) setting.SettingChanged += OnTrackFilterChanged;
 
@@ -212,7 +230,7 @@ namespace WizardsVaultTLDR {
                 if (setting != null) setting.SettingChanged -= OnTrackFilterChanged;
             }
 
-            _cornerIcon?.Dispose();
+            DestroyCornerIcon();
             _window?.Dispose();
             _vault?.Dispose();
             _wiki?.Dispose();
