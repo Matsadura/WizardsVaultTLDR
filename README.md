@@ -14,6 +14,7 @@ A [Blish HUD](https://blishhud.com) module that shows your Wizard's Vault object
 - A notification when something is ready to claim
 - A small tracker you can drag anywhere on screen
 - Filters for PvE, PvP and WvW objectives, and an option to hide claimed ones
+- A condensed daily block for the [Home Tab](https://github.com/entrhopi/Blish-HUD-Home-Tab) module
 - Objective titles in your Blish HUD language
 
 Progress refreshes every 5 minutes, after each map change and at reset. The wiki tips are cached for a day; use Reload Wiki to fetch them sooner.
@@ -27,6 +28,14 @@ Progress refreshes every 5 minutes, after each map change and at reset. The wiki
 Download `WizardsVaultTLDR.bhm` from the [latest release](https://github.com/Matsadura/WizardsVaultTLDR/releases/latest) and put it in Blish HUD's `modules` folder, then enable it under Manage Modules.
 
 The module needs the **Account** and **Progression** API permissions. **Wallet** is optional and only used for the Astral Acclaim balance.
+
+## Home Tab
+
+If [Home Tab](https://github.com/entrhopi/Blish-HUD-Home-Tab) is installed, **Wizard's Vault Daily** is available as an external block. Assign it to any quadrant in Home Tab's module settings.
+
+The block is a condensed, read-only daily view: meta progress, objective progress and rewards. It follows this module's PvE/PvP/WvW filters and Hide Claimed setting, and clicking an objective opens the full window.
+
+Home Tab is optional: this module loads normally without it, and the block becomes available when Home Tab is installed and enabled.
 
 ## Settings
 
