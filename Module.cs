@@ -47,6 +47,7 @@ namespace WizardsVaultTLDR {
         private Texture2D        _iconHover;
         private CornerIcon       _cornerIcon;
         private VaultGuideWindow _window;
+        private Integrations.HomeTabIntegration _homeTab;
 
         private WikiGuideService _wiki;
         private VaultApiService  _vault;
@@ -140,6 +141,14 @@ namespace WizardsVaultTLDR {
             _toggleKey.Value.Activated += OnToggleKeyActivated;
             _nextResetUtc = NextResetUtc();
 
+            try {
+                _homeTab = new Integrations.HomeTabIntegration(
+                    _vault, _hideClaimed, new[] { _showPve, _showPvp, _showWvw }, IsTrackShown,
+                    () => _window?.ToggleWindow());
+            } catch (Exception ex) {
+                Logger.Warn(ex, "Could not initialize the optional Home Tab block.");
+            }
+
             // Neither download blocks module loading.
             _ = _wiki.LoadAsync();
             _ = _vault.RefreshAsync();
@@ -214,6 +223,8 @@ namespace WizardsVaultTLDR {
 
             _cornerIcon?.Dispose();
             _window?.Dispose();
+            _homeTab?.Dispose();
+            _homeTab = null;
             _vault?.Dispose();
             _wiki?.Dispose();
             _icon?.Dispose();

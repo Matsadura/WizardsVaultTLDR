@@ -177,5 +177,24 @@ namespace WizardsVaultTLDR.UI {
             }
             return lines;
         }
+
+        /// <summary>Shortens a single line to fit a width, replacing the tail with an ellipsis.</summary>
+        public static string Ellipsize(BitmapFont font, string text, int width) {
+            if (string.IsNullOrEmpty(text) || width <= 0) return string.Empty;
+            if (font.MeasureString(text).Width <= width) return text;
+
+            const string ellipsis = "...";
+            int available = width - (int)Math.Ceiling(font.MeasureString(ellipsis).Width);
+            if (available <= 0) return ellipsis;
+
+            int low = 0, high = text.Length;
+            while (low < high) {
+                int middle = (low + high + 1) / 2;
+                if (font.MeasureString(text.Substring(0, middle)).Width <= available) low = middle;
+                else high = middle - 1;
+            }
+
+            return text.Substring(0, low).TrimEnd() + ellipsis;
+        }
     }
 }
